@@ -31,7 +31,7 @@
     .login-card { max-width:460px; margin:48px auto; text-align:center; border-top:5px solid var(--gold); padding:32px 28px; }
     .login-card img { width:84px; height:84px; object-fit:contain; margin:0 auto 14px auto; display:block; }
     .welcome-banner { background:linear-gradient(135deg,#0b1f3a,#163863); color:#fff; border-left:5px solid var(--gold); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
-    .two-col { display:grid; grid-template-columns:1fr 1.35fr; gap:22px; align-items:start; }
+    .two-col { display:grid; grid-template-columns:270px 1fr; gap:20px; align-items:start; }
     @media(max-width:860px){ .two-col { grid-template-columns:1fr; } }
     h2 { font-size:1.18rem; color:var(--navy); margin-bottom:6px; }
     h3 { font-size:1rem; color:var(--navy); }
@@ -113,10 +113,7 @@
           <div class="card" style="border-top:4px solid var(--royal);">
             <h2>1. Daily Arrival &amp; Departure</h2>
             <p class="subtext">Record your official arrival or departure time for today (<span id="today-lbl-1"></span>).</p>
-            <div class="btn-row">
-              <button class="btn btn-in" onclick="clockAction('in')">Clock In (Arrival)</button>
-              <button class="btn btn-out" onclick="clockAction('out')">Clock Out (Departure)</button>
-            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;"><button class="btn btn-in" style="width:100%;" onclick="clockAction('in')">Clock In (Arrival)</button><button class="btn btn-out" style="width:100%;" onclick="clockAction('out')">Clock Out (Departure)</button></div>
             <div id="msg" class="msg hidden"></div>
           </div>
 
@@ -469,5 +466,6 @@
   </script>
 </body>
 </html>
+
 
 
