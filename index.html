@@ -65,7 +65,7 @@
   @media(max-width: 860px) { .two-col { grid-template-columns: 1fr !important; } }
 </style>
 <style>
-  @media print {
+  @media print { .no-print, .print-skip { display: none !important; }
     .nav-tabs, .sub-tabs, .filter-bar, .btn, .mini-btn, #pin-box, #tab-kiosk { display: none !important; }
     header { background: #0b1f3a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body::before { opacity: 0.08 !important; }
@@ -211,12 +211,12 @@
                 <option value="monthly" selected>Monthly Report (30 Days)</option>
               </select>
               <select id="rep-staff" onchange="runPeriodReport()"><option value="ALL">All Permitted Staff</option></select>
-              <button class="btn btn-dark" style="padding:8px 12px;font-size:0.82rem;" onclick="window.print()">Print Report</button><button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodCSV()">Export CSV</button>
+              <button class="btn btn-dark" style="padding:8px 12px;font-size:0.82rem;" onclick="window.print()">Print Report</button><button class="btn" style="background:#b91c1c;padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodPDF()">Export PDF</button><button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodCSV()">Export CSV</button>
             </div>
           </div>
           <div style="overflow-x:auto;">
             <table>
-              <thead><tr><th>Staff Name</th><th>Unit &amp; Role</th><th>Present</th><th>On Time</th><th>Late</th><th>Leave/Absent</th><th>Duties Done</th><th>Avg Duty %</th></tr></thead>
+              <thead><tr><th id="th-rep-sel" class="no-print hidden" style="width:36px;"><input type="checkbox" checked onchange="toggleAllRepChks(this)" title="Select All" style="width:16px;height:16px;accent-color:var(--royal);cursor:pointer;" /></th><th>Staff Name</th><th>Unit &amp; Role</th><th>Present</th><th>On Time</th><th>Late</th><th>Leave/Absent</th><th>Duties Done</th><th>Avg Duty %</th></tr></thead>
               <tbody id="report-rows"></tbody>
             </table>
           </div>
@@ -453,23 +453,25 @@
       await recordAudit(targetStf, 'ADMIN_OVERRIDE', `${adminRole} manually set status to ${status} for ${d}`); document.getElementById('sub-directory').classList.toggle('hidden', adminRole === 'DCR'); applyScopeAndRender();
     }
     
+    
     async function runPeriodReport() {
       const period = document.getElementById('rep-period').value, targetId = document.getElementById('rep-staff').value, endDate = document.getElementById('date-pick').value || todayStr(), startDate = period === 'daily' ? endDate : period === 'weekly' ? daysAgoStr(6) : daysAgoStr(29);
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', startDate).lte('log_date', endDate);
       const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', startDate).lte('log_date', endDate);
       const list = targetId === 'ALL' ? visibleStaff : visibleStaff.filter(s => s.id === targetId);
-      lastReportRows = list.map(s => {
-        const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id);
-        const onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, lv = sAtt.filter(a => a.status === 'On Leave' || a.status === 'Absent').length;
-        const tasksDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tasksPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0);
-        const allTaskTitles = [...new Set(sDut.flatMap(x => x.completed_tasks || []))];
-        return { name: s.full_name, unit: s.unit, role: s.role, present: onT + lt, onT, lt, lv, tasksDone, avgPct: tasksPoss > 0 ? Math.round((tasksDone / tasksPoss) * 100) : 0, taskList: allTaskTitles };
-      });
+      lastReportRows = list.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, lv = sAtt.filter(a => a.status === 'On Leave' || a.status === 'Absent').length, tasksDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tasksPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), allTaskTitles = [...new Set(sDut.flatMap(x => x.completed_tasks || []))]; return { id: s.id, name: s.full_name, unit: s.unit, role: s.role, present: onT + lt, onT, lt, lv, tasksDone, avgPct: tasksPoss > 0 ? Math.round((tasksDone / tasksPoss) * 100) : 0, taskList: allTaskTitles }; });
+      const isSR = adminRole === 'SENIOR', thSel = document.getElementById('th-rep-sel');
+      if (thSel) thSel.classList.toggle('hidden', !isSR);
       document.getElementById('report-rows').innerHTML = lastReportRows.map(r => {
         const ul = r.taskList.length ? '<ul style="margin:4px 0 0 15px;padding:0;font-size:0.75rem;color:#334155;font-weight:400;">' + r.taskList.map(t => '<li>' + t + '</li>').join('') + '</ul>' : '';
-        return `<tr><td><b>${r.name}</b></td><td>${r.role}<br><span style="font-size:0.75rem;color:var(--muted);">${r.unit}</span></td><td>${r.present}</td><td style="color:var(--green);font-weight:700;">${r.onT}</td><td style="color:var(--red);font-weight:700;">${r.lt}</td><td>${r.lv}</td><td><b>${r.tasksDone}</b>${ul}</td><td><b>${r.avgPct}%</b></td></tr>`;
+        const chkCell = isSR ? `<td class="no-print" style="width:36px;"><input type="checkbox" class="rep-row-chk" data-id="${r.id}" checked onchange="syncRepPrintRows()" style="width:16px;height:16px;accent-color:var(--royal);cursor:pointer;" /></td>` : '';
+        return `<tr id="rep-tr-${r.id}">${chkCell}<td><b>${r.name}</b></td><td>${r.role}<br><span style="font-size:0.75rem;color:var(--muted);">${r.unit}</span></td><td>${r.present}</td><td style="color:var(--green);font-weight:700;">${r.onT}</td><td style="color:var(--red);font-weight:700;">${r.lt}</td><td>${r.lv}</td><td><b>${r.tasksDone}</b>${ul}</td><td><b>${r.avgPct}%</b></td></tr>`;
       }).join('');
     }
+    function toggleAllRepChks(master) { document.querySelectorAll('.rep-row-chk').forEach(c => { c.checked = master.checked; }); syncRepPrintRows(); }
+    function syncRepPrintRows() { document.querySelectorAll('.rep-row-chk').forEach(c => { const tr = document.getElementById('rep-tr-' + c.dataset.id); if (tr) tr.classList.toggle('print-skip', !c.checked); }); }
+    function getSelectedReportRows() { return lastReportRows.filter(r => { const c = document.querySelector('.rep-row-chk[data-id="' + r.id + '"]'); return !c || c.checked; }); }
+    function exportPeriodPDF() { const prev = document.title; document.title = `Court_Attendance_Report_${todayStr()}`; window.print(); document.title = prev; }
     async function runThreeMonthReview() {
       const start90 = daysAgoStr(90), end90 = todayStr();
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', start90).lte('log_date', end90);
@@ -483,22 +485,12 @@
       lastAuditRows = data || [];
       document.getElementById('audit-rows').innerHTML = lastAuditRows.map(r => `<tr style="${r.is_flagged ? 'background:#fef2f2;' : ''}"><td style="font-family:monospace;">${fmtTime(r.created_at)}</td><td><b>${r.staff_name}</b></td><td><span class="badge ${r.is_flagged ? 'b-late' : r.action_type.includes('CLOCK') ? 'b-ontime' : 'b-pending'}">${r.action_type}</span></td><td style="font-family:monospace;font-size:0.8rem;">${r.device_id}</td><td style="font-size:0.84rem;${r.is_flagged ? 'color:#991b1b;font-weight:700;' : ''}">${r.details || ''}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No activity logs recorded for this date yet.</td></tr>';
     }
-    function exportPeriodCSV() { const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %','Completed Tasks'], ...lastReportRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%', `"${(r.taskList || []).join('; ').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click(); }
+    function exportPeriodCSV() { const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %','Completed Tasks'], ...getSelectedReportRows().map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%', `"${(r.taskList || []).join('; ').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click(); }
     function exportReviewCSV() { const rows = [['Name','Unit','Role','90d Punctuality','90d Duty Score','Overall Score','HR Recommendation'], ...lastReviewRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.punctPct + '%', r.dutyPct + '%', r.overall + '%', `"${r.rec}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_3Month_Retention_Review_${todayStr()}.csv`; a.click(); }
     function exportAuditCSV() { const d = document.getElementById('audit-date-pick').value || todayStr(), rows = [['Date','Time','Staff Name','Action','Device ID','Flagged','Details'], ...lastAuditRows.map(r => [r.log_date, fmtTime(r.created_at), `"${r.staff_name}"`, r.action_type, r.device_id, r.is_flagged ? 'YES' : 'NO', `"${(r.details || '').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(x => x.join(',')).join('\n')); a.download = `Court_Audit_Logs_${d}.csv`; a.click(); }
-        document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
+    document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
     document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
     loadAll();
   </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
