@@ -231,6 +231,7 @@
       </div>
     </div>
   </main>
+  
   <script>
     const JD_TASKS = {
       senior_registrar: [
@@ -297,142 +298,67 @@
       ]
     };
 
-    let allStaff = [], visibleStaff = [], todayAtt = [], todayDuties = [], adminRole = null, currentStaff = null;
+    let allStaff = [], visibleStaff = [], todayAtt = [], todayDuties = [], adminRole = null, currentStaff = null, lastReportRows = [], lastReviewRows = [], lastAuditRows = [];
     const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date());
     const daysAgoStr = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(d); };
     const fmtTime = iso => iso ? new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(iso)).toUpperCase() : '--:--';
+    const DEVICE_ID = (() => { let id = localStorage.getItem('hc_device_id'); if (!id) { id = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase(); localStorage.setItem('hc_device_id', id); } return id; })();
 
     setInterval(() => { document.getElementById('clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(new Date()).toUpperCase(); }, 1000);
     document.getElementById('date-pick').value = todayStr();
-    ['today-lbl','today-lbl-1','today-lbl-2'].forEach(id => document.getElementById(id).textContent = todayStr());
-
-        const DEVICE_ID = (() => {
-      let id = localStorage.getItem('hc_device_id');
-      if (!id) { id = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase(); localStorage.setItem('hc_device_id', id); }
-      return id;
-    })();
     document.getElementById('audit-date-pick').value = todayStr();
+    ['today-lbl','today-lbl-1','today-lbl-2'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = todayStr(); });
 
     async function recordAudit(staffObj, actionType, details, forceFlag = false) {
-      let flagged = forceFlag;
-      let finalDetails = details;
+      let flagged = forceFlag, finalDetails = details;
       if (actionType === 'CLOCK_IN' || actionType === 'SIGN_IN') {
-        const { data: sameDev } = await db.from('audit_logs')
-          .select('staff_name, action_type')
-          .eq('log_date', todayStr())
-          .eq('device_id', DEVICE_ID)
-          .neq('staff_name', staffObj.full_name)
-          .in('action_type', ['CLOCK_IN', 'SIGN_IN']);
-        if (sameDev && sameDev.length > 0) {
-          flagged = true;
-          const prevNames = [...new Set(sameDev.map(x => x.staff_name))].join(', ');
-          finalDetails += ` ⚠️ SHARED DEVICE ALERT: Device ${DEVICE_ID} was also used today by ${prevNames}!`;
-        }
+        const { data: sameDev } = await db.from('audit_logs').select('staff_name').eq('log_date', todayStr()).eq('device_id', DEVICE_ID).neq('staff_name', staffObj.full_name).in('action_type', ['CLOCK_IN', 'SIGN_IN']);
+        if (sameDev && sameDev.length > 0) { flagged = true; finalDetails += ` ⚠️ SHARED DEVICE ALERT: Device ${DEVICE_ID} was also used today by ${[...new Set(sameDev.map(x => x.staff_name))].join(', ')}!`; }
       }
-      await db.from('audit_logs').insert([{
-        log_date: todayStr(),
-        staff_id: staffObj.id || null,
-        staff_name: staffObj.full_name || 'Unknown',
-        action_type: actionType,
-        details: finalDetails,
-        device_id: DEVICE_ID,
-        is_flagged: flagged
-      }]);
+      await db.from('audit_logs').insert([{ log_date: todayStr(), staff_id: staffObj.id || null, staff_name: staffObj.full_name || 'Unknown', action_type: actionType, details: finalDetails, device_id: DEVICE_ID, is_flagged: flagged }]);
     }
-    let lastAuditRows = [];
-    async function loadAuditLogs() {
-      const d = document.getElementById('audit-date-pick').value || todayStr();
-      const { data } = await db.from('audit_logs').select('*').eq('log_date', d).order('created_at', { ascending: false });
-      lastAuditRows = data || [];
-      document.getElementById('audit-rows').innerHTML = lastAuditRows.map(r => {
-        const rowStyle = r.is_flagged ? 'background:#fef2f2;' : '';
-        const badgeCls = r.is_flagged ? 'b-late' : r.action_type.includes('CLOCK') ? 'b-ontime' : 'b-pending';
-        return `<tr style="${rowStyle}"><td style="font-family:monospace;">${fmtTime(r.created_at)}</td><td><b>${r.staff_name}</b></td><td><span class="badge ${badgeCls}">${r.action_type}</span></td><td style="font-family:monospace;font-size:0.8rem;">${r.device_id}</td><td style="font-size:0.84rem;${r.is_flagged ? 'color:#991b1b;font-weight:700;' : ''}">${r.details || ''}</td></tr>`;
-      }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No activity logs recorded for this date yet.</td></tr>';
-    }
-    function exportAuditCSV() {
-      const d = document.getElementById('audit-date-pick').value || todayStr();
-      const rows = [['Date','Time','Staff Name','Action','Device ID','Flagged','Details'], ...lastAuditRows.map(r => [r.log_date, fmtTime(r.created_at), `"${r.staff_name}"`, r.action_type, r.device_id, r.is_flagged ? 'YES' : 'NO', `"${(r.details || '').replace(/"/g,'""')}"`])];
-      const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(x => x.join(',')).join('\n')); a.download = `Court_Audit_Logs_${d}.csv`; a.click();
-    }
-    function showMainTab(t) {
-      document.getElementById('tab-kiosk').classList.toggle('hidden', t !== 'kiosk');
-      document.getElementById('tab-admin').classList.toggle('hidden', t !== 'admin');
-      document.getElementById('btn-kiosk').classList.toggle('active', t === 'kiosk');
-      document.getElementById('btn-admin').classList.toggle('active', t === 'admin');
-    }
-    function showSubTab(s) {
-      ['daily','reports','review','directory','audit'].forEach(x => {
-        document.getElementById('view-' + x).classList.toggle('hidden', x !== s);
-        document.getElementById('sub-' + x).classList.toggle('active', x === s);
-      });
-      if (s === 'reports') runPeriodReport();
-      if (s === 'review') runThreeMonthReview();
-      if (s === 'directory') renderDirectory(); if (s === 'audit') loadAuditLogs();
-    }
-    function signInStaff() {
-      const id = document.getElementById('staff-select').value;
-      const pin = document.getElementById('staff-pin-input').value.trim();
-      const lMsg = document.getElementById('login-msg');
-      const stf = allStaff.find(s => s.id === id);
+    function showMainTab(t) { document.getElementById('tab-kiosk').classList.toggle('hidden', t !== 'kiosk'); document.getElementById('tab-admin').classList.toggle('hidden', t !== 'admin'); document.getElementById('btn-kiosk').classList.toggle('active', t === 'kiosk'); document.getElementById('btn-admin').classList.toggle('active', t === 'admin'); }
+    function showSubTab(s) { ['daily','reports','review','directory','audit'].forEach(x => { document.getElementById('view-' + x).classList.toggle('hidden', x !== s); document.getElementById('sub-' + x).classList.toggle('active', x === s); }); if (s === 'reports') runPeriodReport(); if (s === 'review') runThreeMonthReview(); if (s === 'directory') renderDirectory(); if (s === 'audit') loadAuditLogs(); }
+    async function signInStaff() {
+      const id = document.getElementById('staff-select').value, pin = document.getElementById('staff-pin-input').value.trim(), lMsg = document.getElementById('login-msg'), stf = allStaff.find(s => s.id === id);
       if (!stf) { lMsg.textContent = 'Please select your name from the dropdown.'; lMsg.className = 'msg msg-err'; return; }
-      if (pin !== stf.pin) { await recordAudit(stf, 'FAILED_PIN', 'Entered wrong 4-digit PIN on sign-in gate', true); lMsg.textContent = 'Incorrect 4-digit code. Please try again.'; lMsg.className = 'msg msg-err'; return; }
-      lMsg.classList.add('hidden');
-      currentStaff = stf; await recordAudit(stf, 'SIGN_IN', 'Signed into Staff Portal');
+      if (pin !== stf.pin) { await recordAudit(stf, 'FAILED_PIN', 'Entered wrong 4-digit PIN', true); lMsg.textContent = 'Incorrect 4-digit code. Please try again.'; lMsg.className = 'msg msg-err'; return; }
+      lMsg.classList.add('hidden'); currentStaff = stf; await recordAudit(stf, 'SIGN_IN', 'Signed into Staff Portal');
       document.getElementById('welcome-staff-title').textContent = `Welcome, ${stf.full_name}`;
       document.getElementById('welcome-staff-sub').textContent = `${stf.role} • ${stf.unit} (${stf.staff_id})`;
-      document.getElementById('staff-login-gate').classList.add('hidden');
-      document.getElementById('staff-workspace').classList.remove('hidden');
+      document.getElementById('staff-login-gate').classList.add('hidden'); document.getElementById('staff-workspace').classList.remove('hidden');
       renderCurrentStaffChecklist();
     }
-    function signOutStaff() {
-      currentStaff = null;
-      document.getElementById('staff-pin-input').value = '';
-      document.getElementById('msg').classList.add('hidden');
-      document.getElementById('duty-msg').classList.add('hidden');
-      document.getElementById('staff-workspace').classList.add('hidden');
-      document.getElementById('staff-login-gate').classList.remove('hidden');
-    }
-
+    function signOutStaff() { currentStaff = null; document.getElementById('staff-pin-input').value = ''; document.getElementById('msg').classList.add('hidden'); document.getElementById('duty-msg').classList.add('hidden'); document.getElementById('staff-workspace').classList.add('hidden'); document.getElementById('staff-login-gate').classList.remove('hidden'); }
     function unlock() {
       const pin = document.getElementById('pin-in').value.trim();
       if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) — Full Division Oversight'; }
       else if (pin === REGISTRAR_PIN) { adminRole = 'REGISTRAR'; document.getElementById('role-banner').textContent = 'Access: Registrar (Mark Andrew) — Case Management Unit Supervision'; }
       else return alert('Incorrect Supervisor PIN');
-      document.getElementById('pin-box').classList.add('hidden');
-      document.getElementById('admin-box').classList.remove('hidden');
-      applyScopeAndRender();
+      document.getElementById('pin-box').classList.add('hidden'); document.getElementById('admin-box').classList.remove('hidden'); applyScopeAndRender();
     }
     function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
     function getStatus(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late'; }
     function badgeHtml(st) { if (!st) return '<span class="badge b-pending">Pending</span>'; if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>'; if (st === 'Late') return '<span class="badge b-late">Late</span>'; return `<span class="badge b-leave">${st}</span>`; }
     function renderCurrentStaffChecklist() {
       if (!currentStaff) return;
-      const baseTasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk;
-      const savedCustom = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
-      const existingDuty = todayDuties.find(d => d.staff_id === currentStaff.id);
-      const doneList = existingDuty ? existingDuty.completed_tasks : [];
+      const baseTasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk, savedCustom = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
+      const existingDuty = todayDuties.find(d => d.staff_id === currentStaff.id), doneList = existingDuty ? existingDuty.completed_tasks : [];
       document.getElementById('case-notes').value = existingDuty?.case_notes || '';
       const baseHtml = baseTasks.map(t => `<label class="task-item"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t}</span></label>`).join('');
       const custHtml = savedCustom.map(t => `<label class="task-item" style="border-left:3px solid var(--gold);"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t} <span class="badge b-leave" style="margin-left:6px;font-size:0.68rem;">Custom</span></span></label>`).join('');
-      document.getElementById('jd-checklist').innerHTML = baseHtml + custHtml;
-      updateDutyCounter();
+      document.getElementById('jd-checklist').innerHTML = baseHtml + custHtml; updateDutyCounter();
     }
     async function addCustomTask() {
       if (!currentStaff) return;
-      const inp = document.getElementById('new-custom-task'), val = inp.value.trim();
-      if (!val) return;
+      const inp = document.getElementById('new-custom-task'), val = inp.value.trim(); if (!val) return;
       const existing = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
-      if (existing.includes(val)) { inp.value = ''; return alert('That task is already on your list.'); }
+      if (existing.includes(val)) { inp.value = ''; return alert('Already on your list.'); }
       const updated = [...existing, val];
       const { error } = await db.from('staff').update({ custom_tasks: updated }).eq('id', currentStaff.id);
       if (error) return alert(error.message);
-      currentStaff.custom_tasks = updated;
-      inp.value = '';
-      renderCurrentStaffChecklist();
-      const boxes = [...document.querySelectorAll('.jd-chk')];
-      const addedBox = boxes.find(b => b.value === val);
-      if (addedBox) { addedBox.checked = true; updateDutyCounter(); }
+      currentStaff.custom_tasks = updated; inp.value = ''; await recordAudit(currentStaff, 'CUSTOM_TASK', 'Added recurring task: ' + val);
+      renderCurrentStaffChecklist(); const added = [...document.querySelectorAll('.jd-chk')].find(b => b.value === val); if (added) { added.checked = true; updateDutyCounter(); }
     }
     function updateDutyCounter() { document.getElementById('duty-counter').textContent = `${document.querySelectorAll('.jd-chk:checked').length} / ${document.querySelectorAll('.jd-chk').length} Done`; }
     async function saveDailyDuties() {
@@ -440,8 +366,9 @@
       const dMsg = document.getElementById('duty-msg'), chks = [...document.querySelectorAll('.jd-chk')], completed = chks.filter(c => c.checked).map(c => c.value), notes = document.getElementById('case-notes').value.trim();
       const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
       if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
-      else { await recordAudit(currentStaff, 'DUTIES_SAVED', 'Saved ' + completed.length + '/' + chks.length + ' duties' + (notes ? ' | Notes: ' + notes : '')); dMsg.textContent = `Saved  of  official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
+      else { await recordAudit(currentStaff, 'DUTIES_SAVED', `Saved ${completed.length}/${chks.length} duties` + (notes ? ` | Notes: ${notes}` : '')); dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
     }
+
     async function loadAll() {
       const { data: sData, error } = await db.from('staff').select('*').eq('is_active', true).order('staff_id');
       if (error) return alert('Supabase error: ' + error.message);
@@ -474,83 +401,53 @@
       }).join('');
       renderDirectory();
     }
-    function renderDirectory() {
-      document.getElementById('dir-rows').innerHTML = visibleStaff.map(s => `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b><br><span style="font-size:0.76rem;color:var(--muted);">${s.role} • ${s.unit}</span></td><td><input id="pin-edit-${s.id}" value="${s.pin || ''}" maxlength="6" style="width:90px;font-family:monospace;font-weight:700;" /></td><td><input id="email-edit-${s.id}" value="${s.email || ''}" placeholder="name@judiciary.gov.ki" style="width:220px;" /></td><td><button onclick="saveStaffAccess('${s.id}')" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;">Save</button></td></tr>`).join('');
-    }
-    async function saveStaffAccess(id) {
-      const newPin = document.getElementById('pin-edit-' + id).value.trim(), newEmail = document.getElementById('email-edit-' + id).value.trim();
-      if (!newPin) return alert('PIN cannot be empty.');
-      const { error } = await db.from('staff').update({ pin: newPin, email: newEmail }).eq('id', id);
-      if (error) alert(error.message); else { alert('Staff PIN & Email updated!'); loadAll(); }
-    }
+    function renderDirectory() { document.getElementById('dir-rows').innerHTML = visibleStaff.map(s => `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b><br><span style="font-size:0.76rem;color:var(--muted);">${s.role} • ${s.unit}</span></td><td><input id="pin-edit-${s.id}" value="${s.pin || ''}" maxlength="6" style="width:90px;font-family:monospace;font-weight:700;" /></td><td><input id="email-edit-${s.id}" value="${s.email || ''}" placeholder="name@judiciary.gov.ki" style="width:220px;" /></td><td><button onclick="saveStaffAccess('${s.id}')" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;">Save</button></td></tr>`).join(''); }
+    async function saveStaffAccess(id) { const newPin = document.getElementById('pin-edit-' + id).value.trim(), newEmail = document.getElementById('email-edit-' + id).value.trim(); if (!newPin) return alert('PIN cannot be empty.'); const { error } = await db.from('staff').update({ pin: newPin, email: newEmail }).eq('id', id); if (error) alert(error.message); else { alert('Updated!'); loadAll(); } }
     async function clockAction(type) {
       if (!currentStaff) return;
       const m = document.getElementById('msg'), now = new Date();
       const { data: ex } = await db.from('attendance_logs').select('*').eq('staff_id', currentStaff.id).eq('log_date', todayStr()).maybeSingle();
       if (type === 'in') {
         if (ex?.time_in) { m.textContent = `${currentStaff.full_name} already clocked in at ${fmtTime(ex.time_in)}.`; m.className = 'msg msg-err'; return; }
-        const st = getStatus(now);
-        await db.from('attendance_logs').upsert({ staff_id: currentStaff.id, log_date: todayStr(), time_in: now.toISOString(), status: st }, { onConflict: 'staff_id,log_date' });
-        await recordAudit(currentStaff, 'CLOCK_IN', 'Clocked In (' + st + ')', st === 'Late'); m.textContent = `Checked in:  at  ().`; m.className = 'msg msg-ok';
+        const st = getStatus(now); await db.from('attendance_logs').upsert({ staff_id: currentStaff.id, log_date: todayStr(), time_in: now.toISOString(), status: st }, { onConflict: 'staff_id,log_date' });
+        await recordAudit(currentStaff, 'CLOCK_IN', `Clocked In (${st})`, st === 'Late'); m.textContent = `Checked in: ${currentStaff.full_name} at ${fmtTime(now.toISOString())} (${st}).`; m.className = 'msg msg-ok';
       } else {
         if (!ex?.time_in) { m.textContent = `${currentStaff.full_name} has not clocked in yet.`; m.className = 'msg msg-err'; return; }
         await db.from('attendance_logs').update({ time_out: now.toISOString() }).eq('id', ex.id);
-        await recordAudit(currentStaff, 'CLOCK_OUT', 'Clocked Out'); m.textContent = `Checked out:  at .`; m.className = 'msg msg-ok';
+        await recordAudit(currentStaff, 'CLOCK_OUT', 'Clocked Out'); m.textContent = `Checked out: ${currentStaff.full_name} at ${fmtTime(now.toISOString())}.`; m.className = 'msg msg-ok';
       }
       loadAll();
     }
     async function setSt(id, status) {
-      const d = document.getElementById('date-pick').value;
+      const d = document.getElementById('date-pick').value, targetStf = allStaff.find(x => x.id === id) || { id, full_name: 'Staff' };
       await db.from('attendance_logs').upsert({ staff_id: id, log_date: d, time_in: (status === 'On Time' || status === 'Late') ? new Date().toISOString() : null, status }, { onConflict: 'staff_id,log_date' });
-      applyScopeAndRender();
+      await recordAudit(targetStf, 'ADMIN_OVERRIDE', `${adminRole} manually set status to ${status} for ${d}`); applyScopeAndRender();
     }
-    let lastReportRows = [], lastReviewRows = [];
     async function runPeriodReport() {
-      const period = document.getElementById('rep-period').value, targetId = document.getElementById('rep-staff').value, endDate = document.getElementById('date-pick').value || todayStr();
-      const startDate = period === 'daily' ? endDate : period === 'weekly' ? daysAgoStr(6) : daysAgoStr(29);
+      const period = document.getElementById('rep-period').value, targetId = document.getElementById('rep-staff').value, endDate = document.getElementById('date-pick').value || todayStr(), startDate = period === 'daily' ? endDate : period === 'weekly' ? daysAgoStr(6) : daysAgoStr(29);
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', startDate).lte('log_date', endDate);
       const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', startDate).lte('log_date', endDate);
       const list = targetId === 'ALL' ? visibleStaff : visibleStaff.filter(s => s.id === targetId);
-      lastReportRows = list.map(s => {
-        const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id);
-        const onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, lv = sAtt.filter(a => a.status === 'On Leave' || a.status === 'Absent').length;
-        const tasksDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tasksPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0);
-        return { name: s.full_name, unit: s.unit, role: s.role, present: onT + lt, onT, lt, lv, tasksDone, avgPct: tasksPoss > 0 ? Math.round((tasksDone / tasksPoss) * 100) : 0 };
-      });
+      lastReportRows = list.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, lv = sAtt.filter(a => a.status === 'On Leave' || a.status === 'Absent').length, tasksDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tasksPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0); return { name: s.full_name, unit: s.unit, role: s.role, present: onT + lt, onT, lt, lv, tasksDone, avgPct: tasksPoss > 0 ? Math.round((tasksDone / tasksPoss) * 100) : 0 }; });
       document.getElementById('report-rows').innerHTML = lastReportRows.map(r => `<tr><td><b>${r.name}</b></td><td>${r.role}<br><span style="font-size:0.75rem;color:var(--muted);">${r.unit}</span></td><td>${r.present}</td><td style="color:var(--green);font-weight:700;">${r.onT}</td><td style="color:var(--red);font-weight:700;">${r.lt}</td><td>${r.lv}</td><td><b>${r.tasksDone}</b></td><td><b>${r.avgPct}%</b></td></tr>`).join('');
     }
     async function runThreeMonthReview() {
       const start90 = daysAgoStr(90), end90 = todayStr();
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', start90).lte('log_date', end90);
       const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', start90).lte('log_date', end90);
-      lastReviewRows = visibleStaff.map(s => {
-        const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id);
-        const onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, abs = sAtt.filter(a => a.status === 'Absent').length;
-        const totalAttDays = onT + lt + abs, punctPct = totalAttDays > 0 ? Math.round((onT / totalAttDays) * 100) : 0;
-        const tDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0);
-        const dutyPct = tPoss > 0 ? Math.round((tDone / tPoss) * 100) : 0, overall = Math.round((punctPct * 0.5) + (dutyPct * 0.5));
-        let rec = 'Retain — Strong Performer', cls = 'b-ontime';
-        if (totalAttDays === 0 && tPoss === 0) { rec = 'Insufficient 90d Data'; cls = 'b-pending'; }
-        else if (overall < 50) { rec = 'Consider Termination / Formal Warning'; cls = 'b-late'; }
-        else if (overall < 75) { rec = 'Probation Review / Counselling Needed'; cls = 'b-leave'; }
-        return { name: s.full_name, unit: s.unit, role: s.role, punctPct, dutyPct, overall, rec, cls };
-      });
+      lastReviewRows = visibleStaff.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, abs = sAtt.filter(a => a.status === 'Absent').length, totalAttDays = onT + lt + abs, punctPct = totalAttDays > 0 ? Math.round((onT / totalAttDays) * 100) : 0, tDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), dutyPct = tPoss > 0 ? Math.round((tDone / tPoss) * 100) : 0, overall = Math.round((punctPct * 0.5) + (dutyPct * 0.5)); let rec = 'Retain — Strong Performer', cls = 'b-ontime'; if (totalAttDays === 0 && tPoss === 0) { rec = 'Insufficient 90d Data'; cls = 'b-pending'; } else if (overall < 50) { rec = 'Consider Termination / Formal Warning'; cls = 'b-late'; } else if (overall < 75) { rec = 'Probation Review / Counselling Needed'; cls = 'b-leave'; } return { name: s.full_name, unit: s.unit, role: s.role, punctPct, dutyPct, overall, rec, cls }; });
       document.getElementById('review-rows').innerHTML = lastReviewRows.map(r => `<tr><td><b>${r.name}</b></td><td>${r.role}<br><span style="font-size:0.75rem;color:var(--muted);">${r.unit}</span></td><td><b>${r.punctPct}%</b></td><td><b>${r.dutyPct}%</b></td><td style="font-size:1rem;font-weight:800;">${r.overall}%</td><td><span class="badge ${r.cls}">${r.rec}</span></td></tr>`).join('');
     }
-    function exportPeriodCSV() {
-      const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %'], ...lastReportRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%'])];
-      const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click();
+    async function loadAuditLogs() {
+      const d = document.getElementById('audit-date-pick').value || todayStr();
+      const { data } = await db.from('audit_logs').select('*').eq('log_date', d).order('created_at', { ascending: false });
+      lastAuditRows = data || [];
+      document.getElementById('audit-rows').innerHTML = lastAuditRows.map(r => `<tr style="${r.is_flagged ? 'background:#fef2f2;' : ''}"><td style="font-family:monospace;">${fmtTime(r.created_at)}</td><td><b>${r.staff_name}</b></td><td><span class="badge ${r.is_flagged ? 'b-late' : r.action_type.includes('CLOCK') ? 'b-ontime' : 'b-pending'}">${r.action_type}</span></td><td style="font-family:monospace;font-size:0.8rem;">${r.device_id}</td><td style="font-size:0.84rem;${r.is_flagged ? 'color:#991b1b;font-weight:700;' : ''}">${r.details || ''}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No activity logs recorded for this date yet.</td></tr>';
     }
-    function exportReviewCSV() {
-      const rows = [['Name','Unit','Role','90d Punctuality','90d Duty Score','Overall Score','HR Recommendation'], ...lastReviewRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.punctPct + '%', r.dutyPct + '%', r.overall + '%', `"${r.rec}"`])];
-      const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_3Month_Retention_Review_${todayStr()}.csv`; a.click();
-    }
+    function exportPeriodCSV() { const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %'], ...lastReportRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%'])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click(); }
+    function exportReviewCSV() { const rows = [['Name','Unit','Role','90d Punctuality','90d Duty Score','Overall Score','HR Recommendation'], ...lastReviewRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.punctPct + '%', r.dutyPct + '%', r.overall + '%', `"${r.rec}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_3Month_Retention_Review_${todayStr()}.csv`; a.click(); }
+    function exportAuditCSV() { const d = document.getElementById('audit-date-pick').value || todayStr(), rows = [['Date','Time','Staff Name','Action','Device ID','Flagged','Details'], ...lastAuditRows.map(r => [r.log_date, fmtTime(r.created_at), `"${r.staff_name}"`, r.action_type, r.device_id, r.is_flagged ? 'YES' : 'NO', `"${(r.details || '').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(x => x.join(',')).join('\n')); a.download = `Court_Audit_Logs_${d}.csv`; a.click(); }
     loadAll();
   </script>
 </body>
 </html>
-
-
-
-
-
