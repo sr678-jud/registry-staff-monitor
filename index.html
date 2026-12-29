@@ -58,6 +58,12 @@
     .sub-btn { border:1px solid var(--border); background:#fff; padding:8px 14px; border-radius:8px; font-weight:700; font-size:0.85rem; cursor:pointer; color:var(--navy); }
     .sub-btn.active { background:var(--navy); color:#fff; border-color:var(--navy); }
   </style>
+<style>
+  main { max-width: 1380px !important; }
+  .two-col { display: grid !important; grid-template-columns: 260px 1fr !important; gap: 20px !important; align-items: start !important; }
+  .two-col .btn-row { display: flex !important; flex-direction: column !important; gap: 10px !important; }
+  @media(max-width: 860px) { .two-col { grid-template-columns: 1fr !important; } }
+</style>
 </head>
 <body>
   <script>
@@ -466,6 +472,7 @@
   </script>
 </body>
 </html>
+
 
 
 
