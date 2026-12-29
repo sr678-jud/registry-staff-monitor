@@ -87,7 +87,7 @@
         <div id="clock" class="clock-box">--:--:--</div>
         <div class="nav-tabs">
           <button id="btn-kiosk" class="nav-btn active" onclick="showMainTab('kiosk')">Staff Portal</button>
-          <button id="btn-admin" class="nav-btn" onclick="showMainTab('admin')">Supervisor &amp; Reports</button>
+          <button id="btn-admin" class="nav-btn" onclick="showMainTab('admin')">Executive &amp; Supervisor Reports</button>
         </div>
       </div>
     </div>
@@ -160,9 +160,9 @@
     <!-- SUPERVISOR & REPORTS VIEW -->
     <div id="tab-admin" class="hidden">
       <div id="pin-box" class="card" style="max-width:420px;margin:30px auto;text-align:center;border-top:4px solid var(--gold);">
-        <h2>Supervisor Access</h2>
+        <h2>Deputy Chief Registrar, Senior Registrar &amp; Registrar Access</h2>
         <p class="subtext">Enter <b>Senior Registrar PIN</b> or <b>Registrar PIN</b>.</p>
-        <input id="pin-in" type="password" onkeydown="if(event.key==='Enter') unlock()" placeholder="Enter Supervisor PIN" style="text-align:center;letter-spacing:4px;" />
+        <input id="pin-in" type="password" onkeydown="if(event.key==='Enter') unlock()" placeholder="Enter Executive / Supervisor PIN" style="text-align:center;letter-spacing:4px;" />
         <button class="btn btn-dark" style="width:100%;margin-top:12px;" onclick="unlock()">Unlock Dashboard</button>
       </div>
 
@@ -348,7 +348,7 @@
       const pin = document.getElementById('pin-in').value.trim();
       if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) — Full Division Oversight'; }
       else if (pin === REGISTRAR_PIN) { adminRole = 'REGISTRAR'; document.getElementById('role-banner').textContent = 'Access: Registrar (Mark Andrew) — Case Management Unit Supervision'; }
-      else return alert('Incorrect Supervisor PIN');
+      else return alert('Incorrect PIN for Deputy Chief Registrar, Senior Registrar, or Registrar');
       document.getElementById('pin-box').classList.add('hidden'); document.getElementById('admin-box').classList.remove('hidden'); document.getElementById('sub-directory').classList.toggle('hidden', adminRole === 'DCR'); applyScopeAndRender();
     }
     function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
@@ -483,6 +483,7 @@
   </script>
 </body>
 </html>
+
 
 
 
