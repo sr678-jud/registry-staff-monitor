@@ -366,11 +366,7 @@
       document.getElementById('staff-login-gate').classList.add('hidden'); document.getElementById('staff-workspace').classList.remove('hidden');
       renderCurrentStaffChecklist();
     }
-        function toggleStaffPanel(p) {
-      const att = document.getElementById('panel-att'), dut = document.getElementById('panel-dut');
-      if (p === 'att') { dut.classList.add('hidden'); att.classList.toggle('hidden'); }
-      else { att.classList.add('hidden'); dut.classList.toggle('hidden'); }
-    }
+        function toggleStaffPanel(p) { document.getElementById('panel-dut').classList.toggle('hidden'); }
     function signOutStaff() { currentStaff = null; document.getElementById('staff-pin-input').value = ''; document.getElementById('msg').classList.add('hidden'); document.getElementById('duty-msg').classList.add('hidden'); document.getElementById('panel-dut').classList.add('hidden'); document.getElementById('staff-workspace').classList.add('hidden'); document.getElementById('staff-login-gate').classList.remove('hidden'); }
     function unlock() {
       const pin = document.getElementById('pin-in').value.trim();
@@ -531,6 +527,7 @@
   </script>
 </body>
 </html>
+
 
 
 
