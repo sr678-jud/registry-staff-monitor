@@ -401,8 +401,68 @@
     function countCompleted(arr) {
       return (arr || []).filter(x => typeof x === 'string' || x.status === 'Completed').length;
     }
-    function renderCurrentStaffChecklist() {
-      if (!currentStaff) return;
+        let detectedAudioMins = 0;
+    function detectAudioDuration(input) {
+      const file = input.files && input.files[0];
+      const lbl = document.getElementById('ik-audio-detected');
+      if (!file) { detectedAudioMins = 0; if (lbl) lbl.textContent = ''; return; }
+      const url = URL.createObjectURL(file);
+      const audioEl = new Audio(url);
+      audioEl.addEventListener('loadedmetadata', () => {
+        const secs = Math.round(audioEl.duration || 0);
+        detectedAudioMins = Math.round(secs / 60);
+        const hrs = Math.floor(secs / 3600), mins = Math.floor((secs % 3600) / 60), remSecs = secs % 60;
+        const sel = document.getElementById('ik-audio');
+        if (secs > 0 && secs < 3600) sel.value = 'under1';
+        else if (secs >= 3600) sel.value = '1to3';
+        if (lbl) lbl.textContent = `Detected Duration: ${hrs}h ${mins}m ${remSecs}s (${secs < 3600 ? 'Under 1 Hour' : '1 to 3 Hours'})`;
+        URL.revokeObjectURL(url);
+        updateDutyCounter();
+      });
+    }
+    async function uploadInterpreterFile(fileInputId, prefix) {
+      const inp = document.getElementById(fileInputId), file = inp && inp.files && inp.files[0];
+      if (!file) return '';
+      const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const path = `${todayStr()}/${currentStaff.staff_id}_${prefix}_${Date.now()}_${cleanName}`;
+      const { error } = await db.storage.from('interpreter-files').upload(path, file, { upsert: true });
+      if (error) { alert('File upload warning: ' + error.message); return ''; }
+      const { data } = db.storage.from('interpreter-files').getPublicUrl(path);
+      return data?.publicUrl || '';
+    }
+    function calcInterpreterKpi(transUrl = '', audioUrl = '') {
+      const box = document.getElementById('interp-kpi-box');
+      if (!box || box.classList.contains('hidden')) return null;
+      const court = document.getElementById('ik-court')?.value || 'None';
+      const transCase = (document.getElementById('ik-trans-case')?.value || '').trim();
+      const pages = parseInt(document.getElementById('ik-pages')?.value || '0', 10);
+      const audio = document.getElementById('ik-audio')?.value || 'none';
+      const days = parseInt(document.getElementById('ik-days')?.value || '0', 10);
+      const toj = parseInt(document.getElementById('ik-toj')?.value || '0', 10);
+      const items = [];
+      let pts = 0, maxPts = 0;
+      if (court !== 'None') { items.push({ task: 'Interpreter Court Appearance: ' + court, start: '', end: '', status: 'Completed' }); pts += 100; maxPts += 100; }
+      if (pages > 0 || transCase || transUrl) {
+        const pct = Math.min(100, Math.round((pages / 10) * 100));
+        const caseTag = transCase ? ` [Case: ${transCase}]` : '';
+        items.push({ task: `Translation Output${caseTag}: ${pages}/10 pages (${pct}%)`, start: '', end: '', status: pct >= 100 ? 'Completed' : 'To Be Continued', fileUrl: transUrl, fileLabel: 'View Translation' });
+        pts += pct; maxPts += 100;
+      }
+      if (audio !== 'none' && days > 0) {
+        let tPct = 0, tStat = 'To Be Continued';
+        if (audio === 'under1') { tPct = days <= 2 ? 100 : days === 3 ? 50 : 0; tStat = days <= 2 ? 'Completed' : 'To Be Continued'; }
+        else if (audio === '1to3') { tPct = days <= 3 ? 100 : days === 4 ? 50 : 0; tStat = days <= 3 ? 'Completed' : 'To Be Continued'; }
+        const durNote = detectedAudioMins > 0 ? `${detectedAudioMins} mins detected` : (audio === 'under1' ? '<1hr audio' : '1-3hr audio');
+        items.push({ task: `Transcription (${durNote} in ${days} day(s) — ${tPct}% KPI)`, start: '', end: '', status: tStat, fileUrl: audioUrl, fileLabel: 'Listen Audio' });
+        pts += tPct; maxPts += 100;
+      }
+      if (toj > 0) { items.push({ task: `Drafted ${toj} Transfer of Jurisdiction (TOJ) Order(s)`, start: '', end: '', status: 'Completed' }); pts += 100; maxPts += 100; }
+      const avg = maxPts > 0 ? Math.round(pts / (maxPts / 100)) : 0;
+      const lbl = document.getElementById('ik-live-score');
+      if (lbl) lbl.textContent = maxPts > 0 ? `Interpreter KPI Score Today: ${avg}% (${items.length} KPI item(s) logged)` : 'Enter court session, translation case/pages, audio file, or TOJ orders above.';
+      return { items, avg, maxPts };
+    }
+    function renderCurrentStaffChecklist() { if (!currentStaff) return; const ikBox = document.getElementById('interp-kpi-box'); if (ikBox) ikBox.classList.toggle('hidden', currentStaff.role_key !== 'interpreter');
       const baseTasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk;
       const savedCustom = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
       const allTasks = [...baseTasks.map(t => ({ text: t, custom: false })), ...savedCustom.map(t => ({ text: t, custom: true }))];
@@ -592,6 +652,8 @@
   </script>
 </body>
 </html>
+
+
 
 
 
