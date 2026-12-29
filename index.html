@@ -64,6 +64,15 @@
   .two-col .btn-row { display: flex !important; flex-direction: column !important; gap: 10px !important; }
   @media(max-width: 860px) { .two-col { grid-template-columns: 1fr !important; } }
 </style>
+<style>
+  @media print {
+    .nav-tabs, .sub-tabs, .filter-bar, .btn, .mini-btn, #pin-box, #tab-kiosk { display: none !important; }
+    header { background: #0b1f3a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body::before { opacity: 0.08 !important; }
+    .card { box-shadow: none !important; border: 1px solid #94a3b8 !important; padding: 12px !important; }
+    main { margin: 10px auto !important; max-width: 100% !important; }
+  }
+</style>
 </head>
 <body>
   <script>
@@ -202,7 +211,7 @@
                 <option value="monthly" selected>Monthly Report (30 Days)</option>
               </select>
               <select id="rep-staff" onchange="runPeriodReport()"><option value="ALL">All Permitted Staff</option></select>
-              <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodCSV()">Export CSV</button>
+              <button class="btn btn-dark" style="padding:8px 12px;font-size:0.82rem;" onclick="window.print()">Print Report</button><button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodCSV()">Export CSV</button>
             </div>
           </div>
           <div style="overflow-x:auto;">
@@ -216,7 +225,7 @@
         <div id="view-review" class="card hidden">
           <div class="toolbar">
             <div><h3>3-Month (90-Day) Staff Performance &amp; Retention Review</h3><p class="subtext" style="margin:0;">50% 90-day punctuality + 50% daily duty completion.</p></div>
-            <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportReviewCSV()">Export CSV</button>
+            <div style="display:flex;gap:8px;"><button class="btn btn-dark" style="padding:8px 12px;font-size:0.82rem;" onclick="window.print()">Print Review</button><button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportReviewCSV()">Export CSV</button></div>
           </div>
           <div style="overflow-x:auto;">
             <table>
@@ -226,7 +235,7 @@
           </div>
         </div>
 
-        <div id="view-audit" class="card hidden"><div class="toolbar"><div><h3>System Audit &amp; Anti-Buddy-Punching Logs</h3><p class="subtext" style="margin:0;">Tracks every sign-in, clock-in/out, duty update, failed PIN, and shared-device alerts.</p></div><div class="filter-bar"><input id="audit-date-pick" type="date" onchange="loadAuditLogs()" /><button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportAuditCSV()">Export Logs CSV</button></div></div><div style="overflow-x:auto;"><table><thead><tr><th>Time (Tarawa)</th><th>Staff Member</th><th>Action</th><th>Device ID</th><th>Details &amp; Security Alerts</th></tr></thead><tbody id="audit-rows"></tbody></table></div></div><div id="view-directory" class="card hidden">
+        <div id="view-audit" class="card hidden"><div class="toolbar"><div><h3>System Audit &amp; Anti-Buddy-Punching Logs</h3><p class="subtext" style="margin:0;">Tracks every sign-in, clock-in/out, duty update, failed PIN, and shared-device alerts.</p></div><div class="filter-bar"><input id="audit-date-pick" type="date" onchange="loadAuditLogs()" /><button class="btn btn-dark" style="padding:8px 12px;font-size:0.82rem;" onclick="window.print()">Print Logs</button><button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportAuditCSV()">Export Logs CSV</button></div></div><div style="overflow-x:auto;"><table><thead><tr><th>Time (Tarawa)</th><th>Staff Member</th><th>Action</th><th>Device ID</th><th>Details &amp; Security Alerts</th></tr></thead><tbody id="audit-rows"></tbody></table></div></div><div id="view-directory" class="card hidden">
           <div class="toolbar">
             <div><h3>Staff PINs &amp; Official Email Directory</h3><p class="subtext" style="margin:0;">Edit personal 4-digit PINs or add official email addresses anytime.</p></div>
           </div>
@@ -483,6 +492,7 @@
   </script>
 </body>
 </html>
+
 
 
 
