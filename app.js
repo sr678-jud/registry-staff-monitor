@@ -1,4 +1,4 @@
-﻿const JD_TASKS = {
+const JD_TASKS = {
   senior_registrar: [
     "Provide clear structure and operational plans for the Judicial Operations Support Unit",
     "Supervise daily attendance of High Court Division staff",
