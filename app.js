@@ -164,8 +164,8 @@ function calcInterpreterKpi(transUrl = '', audioUrl = '') {
     let tPct = 0, tStat = 'To Be Continued';
     if (audio === 'under1') { tPct = days <= 2 ? 100 : days === 3 ? 50 : 0; tStat = days <= 2 ? 'Completed' : 'To Be Continued'; }
     else if (audio === '1to3') { tPct = days <= 3 ? 100 : days === 4 ? 50 : 0; tStat = days <= 3 ? 'Completed' : 'To Be Continued'; }
-    const durNote = detectedAudioMins > 0 ? detectedAudioMins + ' mins detected' : (audio === 'under1' ? '<1hr audio' : '1-3hr audio');
-    items.push({ task: 'Transcription (' + durNote + ' in ' + days + ' day(s) — ' + tPct + '% KPI)', start: '', end: '', status: tStat, fileUrl: audioUrl, fileLabel: 'Listen Audio' });
+    const tcCase = (document.getElementById('ik-transc-case')?.value || '').trim(); const tcTag = tcCase ? ' [Case: ' + tcCase + ']' : ''; const durNote = detectedAudioMins > 0 ? detectedAudioMins + ' mins detected' : (audio === 'under1' ? '<1hr audio' : '1-3hr audio');
+    items.push({ task: 'Transcription' + tcTag + ' (' + durNote + ' in ' + days + ' day(s) — ' + tPct + '% KPI)', start: '', end: '', status: tStat, fileUrl: audioUrl, fileLabel: 'Listen Audio' });
     pts += tPct; maxPts += 100;
   }
   if (toj > 0) { items.push({ task: 'Drafted ' + toj + ' Transfer of Jurisdiction (TOJ) Order(s)', start: '', end: '', status: 'Completed' }); pts += 100; maxPts += 100; }
@@ -321,4 +321,5 @@ function exportAuditCSV() { const d = document.getElementById('audit-date-pick')
 document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
 document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
 loadAll();
+
 
