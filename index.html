@@ -143,24 +143,18 @@
       <div id="staff-workspace" class="hidden">
         <div class="card welcome-banner">
           <div>
-            <h2 id="welcome-staff-title" style="color:#fff;font-size:1.35rem;margin-bottom:2px;">Welcome</h2>
-            <p id="welcome-staff-sub" style="color:#fde047;font-size:0.88rem;font-weight:600;"></p>
+            <h2 id="welcome-staff-title" style="color:#fff;font-size:1.3rem;margin-bottom:2px;">Welcome</h2>
+            <p id="welcome-staff-sub" style="color:#fde047;font-size:0.84rem;font-weight:600;"></p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;">
+            <button class="btn btn-in" style="padding:9px 18px;" onclick="clockAction('in')">Clock In</button>
+            <button class="btn btn-out" style="padding:9px 18px;" onclick="clockAction('out')">Clock Out</button>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <button id="st-tab-att" class="btn btn-primary" style="padding:8px 15px;" onclick="toggleStaffPanel('att')">Attendance</button>
-            <button id="st-tab-dut" class="btn btn-primary" style="padding:8px 15px;" onclick="toggleStaffPanel('dut')">Daily Duties</button>
-            <button class="btn btn-out" style="padding:8px 16px;" onclick="signOutStaff()">Sign Out</button>
+            <button id="st-tab-dut" class="btn btn-primary" style="padding:9px 16px;" onclick="toggleStaffPanel('dut')">Daily Duties</button>
+            <button class="btn btn-out" style="padding:9px 16px;background:#475569;" onclick="signOutStaff()">Sign Out</button>
           </div>
-        </div>
-
-        <div id="panel-att" class="card hidden" style="max-width:480px;margin:0 auto 22px auto;border-top:4px solid var(--green);">
-          <h2>Daily Arrival &amp; Departure</h2>
-          <p class="subtext">Record your official arrival or departure time for today (<span id="today-lbl-1"></span>).</p>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <button class="btn btn-in" onclick="clockAction('in')">Clock In (Arrival)</button>
-            <button class="btn btn-out" onclick="clockAction('out')">Clock Out (Departure)</button>
-          </div>
-          <div id="msg" class="msg hidden"></div>
+          <div id="msg" class="msg hidden" style="width:100%;margin-top:8px;"></div>
         </div>
 
         <div id="panel-dut" class="card hidden" style="border-top:4px solid var(--gold);">
@@ -377,7 +371,7 @@
       if (p === 'att') { dut.classList.add('hidden'); att.classList.toggle('hidden'); }
       else { att.classList.add('hidden'); dut.classList.toggle('hidden'); }
     }
-    function signOutStaff() { currentStaff = null; document.getElementById('staff-pin-input').value = ''; document.getElementById('msg').classList.add('hidden'); document.getElementById('duty-msg').classList.add('hidden'); document.getElementById('panel-att').classList.add('hidden'); document.getElementById('panel-dut').classList.add('hidden'); document.getElementById('staff-workspace').classList.add('hidden'); document.getElementById('staff-login-gate').classList.remove('hidden'); }
+    function signOutStaff() { currentStaff = null; document.getElementById('staff-pin-input').value = ''; document.getElementById('msg').classList.add('hidden'); document.getElementById('duty-msg').classList.add('hidden'); document.getElementById('panel-dut').classList.add('hidden'); document.getElementById('staff-workspace').classList.add('hidden'); document.getElementById('staff-login-gate').classList.remove('hidden'); }
     function unlock() {
       const pin = document.getElementById('pin-in').value.trim();
       if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) — Full Division Oversight'; }
@@ -537,6 +531,7 @@
   </script>
 </body>
 </html>
+
 
 
 
