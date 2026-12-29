@@ -354,6 +354,20 @@
       }
       await db.from('audit_logs').insert([{ log_date: todayStr(), staff_id: staffObj.id || null, staff_name: staffObj.full_name || 'Unknown', action_type: actionType, details: finalDetails, device_id: DEVICE_ID, is_flagged: flagged }]);
     }
+        function fmtDutyItem(item) {
+      if (typeof item === 'string') return item + ' <span class="badge b-ontime" style="font-size:0.68rem;">Completed</span>';
+      const timeRange = (item.start || item.end) ? ` [${item.start || '--'} - ${item.end || '--'}]` : '';
+      const cls = item.status === 'Completed' ? 'b-ontime' : 'b-leave';
+      return `${item.task}<span style="color:var(--muted);font-family:monospace;font-size:0.74rem;">${timeRange}</span> <span class="badge ${cls}" style="font-size:0.68rem;">${item.status}</span>`;
+    }
+    function fmtDutyPlain(item) {
+      if (typeof item === 'string') return item + ' (Completed)';
+      const timeRange = (item.start || item.end) ? ` [${item.start || '--'}-${item.end || '--'}]` : '';
+      return `${item.task}${timeRange} (${item.status})`;
+    }
+    function countCompleted(arr) {
+      return (arr || []).filter(x => typeof x === 'string' || x.status === 'Completed').length;
+    }
     function showMainTab(t) { document.getElementById('tab-kiosk').classList.toggle('hidden', t !== 'kiosk'); document.getElementById('tab-admin').classList.toggle('hidden', t !== 'admin'); document.getElementById('btn-kiosk').classList.toggle('active', t === 'kiosk'); document.getElementById('btn-admin').classList.toggle('active', t === 'admin'); }
     function showSubTab(s) { ['daily','reports','review','directory','audit'].forEach(x => { document.getElementById('view-' + x).classList.toggle('hidden', x !== s); document.getElementById('sub-' + x).classList.toggle('active', x === s); }); if (s === 'reports') runPeriodReport(); if (s === 'review') runThreeMonthReview(); if (s === 'directory') renderDirectory(); if (s === 'audit') loadAuditLogs(); }
     async function signInStaff() {
@@ -378,37 +392,68 @@
     function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
     function getStatus(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late'; }
     function badgeHtml(st) { if (!st) return '<span class="badge b-pending">Pending</span>'; if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>'; if (st === 'Late') return '<span class="badge b-late">Late</span>'; return `<span class="badge b-leave">${st}</span>`; }
-    function renderCurrentStaffChecklist() {
+        function renderCurrentStaffChecklist() {
       if (!currentStaff) return;
-      const baseTasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk, savedCustom = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
-      const existingDuty = todayDuties.find(d => d.staff_id === currentStaff.id), doneList = existingDuty ? existingDuty.completed_tasks : [];
+      const baseTasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk;
+      const savedCustom = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
+      const allTasks = [...baseTasks.map(t => ({ text: t, custom: false })), ...savedCustom.map(t => ({ text: t, custom: true }))];
+      const existingDuty = todayDuties.find(d => d.staff_id === currentStaff.id);
+      const savedList = existingDuty ? existingDuty.completed_tasks : [];
+      const metaMap = {};
+      savedList.forEach(item => {
+        if (typeof item === 'string') metaMap[item] = { start: '', end: '', status: 'Completed' };
+        else if (item && item.task) metaMap[item.task] = { start: item.start || '', end: item.end || '', status: item.status || 'Completed' };
+      });
       document.getElementById('case-notes').value = existingDuty?.case_notes || '';
-      const baseHtml = baseTasks.map(t => `<label class="task-item"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t}</span></label>`).join('');
-      const custHtml = savedCustom.map(t => `<label class="task-item" style="border-left:3px solid var(--gold);"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t} <span class="badge b-leave" style="margin-left:6px;font-size:0.68rem;">Custom</span></span></label>`).join('');
-      document.getElementById('jd-checklist').innerHTML = baseHtml + custHtml; updateDutyCounter();
+      document.getElementById('jd-checklist').innerHTML = allTasks.map((obj, idx) => {
+        const m = metaMap[obj.text];
+        const isChecked = !!m;
+        const stVal = m ? m.start : '';
+        const enVal = m ? m.end : '';
+        const statusVal = m ? m.status : 'Completed';
+        const badge = obj.custom ? ' <span class="badge b-leave" style="margin-left:4px;font-size:0.68rem;">Custom</span>' : '';
+        return `<div class="task-item" style="flex-direction:column;gap:8px;${obj.custom ? 'border-left:3px solid var(--gold);' : ''}">
+          <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;width:100%;">
+            <input type="checkbox" class="jd-chk" data-idx="${idx}" value="${obj.text.replace(/"/g,'&quot;')}" ${isChecked ? 'checked' : ''} onchange="updateDutyCounter()" />
+            <span style="flex:1;">${obj.text}${badge}</span>
+          </label>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-left:27px;font-size:0.8rem;">
+            <label style="color:var(--muted);">Start: <input type="time" id="st-time-${idx}" value="${stVal}" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label>
+            <label style="color:var(--muted);">End: <input type="time" id="en-time-${idx}" value="${enVal}" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label>
+            <label style="color:var(--muted);">Status:
+              <select id="st-stat-${idx}" onchange="updateDutyCounter()" style="width:auto;padding:4px 7px;font-size:0.8rem;font-weight:600;">
+                <option value="Completed" ${statusVal === 'Completed' ? 'selected' : ''}>Completed</option>
+                <option value="To Be Continued" ${statusVal === 'To Be Continued' ? 'selected' : ''}>To Be Continued</option>
+              </select>
+            </label>
+          </div>
+        </div>`;
+      }).join('');
+      updateDutyCounter();
     }
-    async function addCustomTask() {
-      if (!currentStaff) return;
-      const inp = document.getElementById('new-custom-task'), val = inp.value.trim(); if (!val) return;
-      const existing = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
-      if (existing.includes(val)) { inp.value = ''; return alert('Already on your list.'); }
-      const updated = [...existing, val];
-      const { error } = await db.from('staff').update({ custom_tasks: updated }).eq('id', currentStaff.id);
-      if (error) return alert(error.message);
-      currentStaff.custom_tasks = updated; inp.value = ''; await recordAudit(currentStaff, 'CUSTOM_TASK', 'Added recurring task: ' + val);
-      renderCurrentStaffChecklist(); const added = [...document.querySelectorAll('.jd-chk')].find(b => b.value === val); if (added) { added.checked = true; updateDutyCounter(); }
+    function updateDutyCounter() {
+      const chks = [...document.querySelectorAll('.jd-chk')];
+      const doneCount = chks.filter(c => c.checked && document.getElementById('st-stat-' + c.dataset.idx)?.value === 'Completed').length;
+      document.getElementById('duty-counter').textContent = `${doneCount} / ${chks.length} Completed`;
     }
-    function updateDutyCounter() { document.getElementById('duty-counter').textContent = `${document.querySelectorAll('.jd-chk:checked').length} / ${document.querySelectorAll('.jd-chk').length} Done`; }
     async function saveDailyDuties() {
       if (!currentStaff) return;
-      const dMsg = document.getElementById('duty-msg'), chks = [...document.querySelectorAll('.jd-chk')], completed = chks.filter(c => c.checked).map(c => c.value), notes = document.getElementById('case-notes').value.trim();
-      const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
+      const dMsg = document.getElementById('duty-msg'), chks = [...document.querySelectorAll('.jd-chk')];
+      const entries = chks.filter(c => c.checked).map(c => {
+        const i = c.dataset.idx;
+        return {
+          task: c.value,
+          start: document.getElementById('st-time-' + i).value || '',
+          end: document.getElementById('en-time-' + i).value || '',
+          status: document.getElementById('st-stat-' + i).value || 'Completed'
+        };
+      });
+      const completedOnly = entries.filter(x => x.status === 'Completed').length;
+      const notes = document.getElementById('case-notes').value.trim();
+      const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: entries, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
       if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
-      else { await recordAudit(currentStaff, 'DUTIES_SAVED', `Saved ${completed.length}/${chks.length} duties` + (notes ? ` | Notes: ${notes}` : '')); dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok';     document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
-    document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
-    loadAll(); }
+      else { await recordAudit(currentStaff, 'DUTIES_SAVED', `Logged ${entries.length} duties (${completedOnly} Completed)` + (notes ? ` | Notes: ${notes}` : '')); dMsg.textContent = `Saved ${entries.length} duties (${completedOnly} Completed, ${entries.length - completedOnly} To Be Continued)!`; dMsg.className = 'msg msg-ok'; loadAll(); }
     }
-
     async function loadAll() {
       const { data: sData, error } = await db.from('staff').select('*').eq('is_active', true).order('staff_id');
       if (error) return alert('Supabase error: ' + error.message);
@@ -420,7 +465,7 @@
       const { data: tDut } = await db.from('daily_duties').select('*').eq('log_date', todayStr());
       todayAtt = tAtt || []; todayDuties = tDut || [];
       document.getElementById('kiosk-rows').innerHTML = allStaff.map(s => {
-        const l = todayAtt.find(x => x.staff_id === s.id), d = todayDuties.find(x => x.staff_id === s.id), dTxt = d ? `${d.completed_tasks.length}/${d.total_tasks_available}` : '0';
+        const l = todayAtt.find(x => x.staff_id === s.id), d = todayDuties.find(x => x.staff_id === s.id), dTxt = d ? `${countCompleted(d.completed_tasks)}/${d.total_tasks_available}` : '0';
         return `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b></td><td>${s.role}<br><span style="font-size:0.76rem;color:var(--muted);">${s.unit}</span></td><td style="font-family:monospace;">${fmtTime(l?.time_in)}</td><td style="font-family:monospace;">${fmtTime(l?.time_out)}</td><td>${badgeHtml(l?.status)}</td><td><b>${dTxt}</b></td></tr>`;
       }).join('');
       if (currentStaff) renderCurrentStaffChecklist();
@@ -475,7 +520,7 @@
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', startDate).lte('log_date', endDate);
       const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', startDate).lte('log_date', endDate);
       const list = targetId === 'ALL' ? visibleStaff : visibleStaff.filter(s => s.id === targetId);
-      lastReportRows = list.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, lv = sAtt.filter(a => a.status === 'On Leave' || a.status === 'Absent').length, tasksDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tasksPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), allTaskTitles = [...new Set(sDut.flatMap(x => x.completed_tasks || []))]; return { id: s.id, name: s.full_name, unit: s.unit, role: s.role, present: onT + lt, onT, lt, lv, tasksDone, avgPct: tasksPoss > 0 ? Math.round((tasksDone / tasksPoss) * 100) : 0, taskList: allTaskTitles }; });
+      lastReportRows = list.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, lv = sAtt.filter(a => a.status === 'On Leave' || a.status === 'Absent').length, tasksDone = sDut.reduce((sum, x) => sum + countCompleted(x.completed_tasks), 0), tasksPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), allTaskTitles = [...new Set(sDut.flatMap(x => (x.completed_tasks || []).map(fmtDutyItem)))]; return { id: s.id, name: s.full_name, unit: s.unit, role: s.role, present: onT + lt, onT, lt, lv, tasksDone, avgPct: tasksPoss > 0 ? Math.round((tasksDone / tasksPoss) * 100) : 0, taskList: allTaskTitles }; });
       const isSR = adminRole === 'SENIOR', thSel = document.getElementById('th-rep-sel');
       if (thSel) thSel.classList.toggle('hidden', !isSR);
       document.getElementById('report-rows').innerHTML = lastReportRows.map(r => {
@@ -509,7 +554,7 @@
       const start90 = daysAgoStr(90), end90 = todayStr();
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', start90).lte('log_date', end90);
       const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', start90).lte('log_date', end90);
-      lastReviewRows = visibleStaff.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, abs = sAtt.filter(a => a.status === 'Absent').length, totalAttDays = onT + lt + abs, punctPct = totalAttDays > 0 ? Math.round((onT / totalAttDays) * 100) : 0, tDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), dutyPct = tPoss > 0 ? Math.round((tDone / tPoss) * 100) : 0, overall = Math.round((punctPct * 0.5) + (dutyPct * 0.5)); let rec = 'Retain — Strong Performer', cls = 'b-ontime'; if (totalAttDays === 0 && tPoss === 0) { rec = 'Insufficient 90d Data'; cls = 'b-pending'; } else if (overall < 50) { rec = 'Consider Termination / Formal Warning'; cls = 'b-late'; } else if (overall < 75) { rec = 'Probation Review / Counselling Needed'; cls = 'b-leave'; } return { name: s.full_name, unit: s.unit, role: s.role, punctPct, dutyPct, overall, rec, cls }; });
+      lastReviewRows = visibleStaff.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, abs = sAtt.filter(a => a.status === 'Absent').length, totalAttDays = onT + lt + abs, punctPct = totalAttDays > 0 ? Math.round((onT / totalAttDays) * 100) : 0, tDone = sDut.reduce((sum, x) => sum + countCompleted(x.completed_tasks), 0), tPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), dutyPct = tPoss > 0 ? Math.round((tDone / tPoss) * 100) : 0, overall = Math.round((punctPct * 0.5) + (dutyPct * 0.5)); let rec = 'Retain — Strong Performer', cls = 'b-ontime'; if (totalAttDays === 0 && tPoss === 0) { rec = 'Insufficient 90d Data'; cls = 'b-pending'; } else if (overall < 50) { rec = 'Consider Termination / Formal Warning'; cls = 'b-late'; } else if (overall < 75) { rec = 'Probation Review / Counselling Needed'; cls = 'b-leave'; } return { name: s.full_name, unit: s.unit, role: s.role, punctPct, dutyPct, overall, rec, cls }; });
       document.getElementById('review-rows').innerHTML = lastReviewRows.map(r => `<tr><td><b>${r.name}</b></td><td>${r.role}<br><span style="font-size:0.75rem;color:var(--muted);">${r.unit}</span></td><td><b>${r.punctPct}%</b></td><td><b>${r.dutyPct}%</b></td><td style="font-size:1rem;font-weight:800;">${r.overall}%</td><td><span class="badge ${r.cls}">${r.rec}</span></td></tr>`).join('');
     }
     async function loadAuditLogs() {
@@ -527,6 +572,8 @@
   </script>
 </body>
 </html>
+
+
 
 
 
