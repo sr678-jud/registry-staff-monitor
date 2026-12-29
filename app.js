@@ -53,7 +53,7 @@
     "Draft Court Orders / High Court Circuit report (within 3 days) & reply to official emails"
   ],
   interpreter: [
-    "Transcribe & translate High Court / Court of Appeal recordings and documents",
+    "Transcribe High Court / Court of Appeal audio recordings",`n    "Translate High Court / Court of Appeal documents",
     "Translate adoption, divorce, TOJ, and other documents approved by DCR",
     "Interpret during High Court sessions",
     "Interpret during Magistrates' Court sessions upon DCR/Registrar approval",
@@ -321,3 +321,4 @@ function exportAuditCSV() { const d = document.getElementById('audit-date-pick')
 document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
 document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
 loadAll();
+
