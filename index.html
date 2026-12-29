@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Court of Appeal and High Court Monitoring System</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root { --navy:#0b1f3a; --royal:#0077c8; --gold:#d4af37; --bg:#f1f5f9; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#cbd5e1; --green:#059669; --red:#dc2626; --amber:#d97706; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif; }
@@ -38,10 +38,6 @@
     .task-item { display:flex; align-items:flex-start; gap:10px; padding:9px 11px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; cursor:pointer; font-size:0.86rem; line-height:1.35; }
     .task-item:hover { border-color:var(--royal); background:#f0f9ff; }
     .task-item input[type=checkbox] { width:17px; height:17px; margin-top:2px; accent-color:var(--royal); cursor:pointer; flex-shrink:0; }
-    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:20px; }
-    .stat-box { background:#fff; border:1px solid var(--border); border-radius:10px; padding:14px; border-left:4px solid var(--navy); }
-    .stat-label { font-size:0.74rem; text-transform:uppercase; color:var(--muted); font-weight:700; }
-    .stat-val { font-size:1.6rem; font-weight:800; margin-top:3px; color:var(--navy); }
     .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
     .filter-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     .filter-bar select, .filter-bar input { width:auto; padding:8px 10px; font-size:0.85rem; }
@@ -50,7 +46,7 @@
     td { padding:10px; border-bottom:1px solid #e2e8f0; vertical-align:middle; }
     .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.75rem; font-weight:700; }
     .b-ontime { background:#d1fae5; color:#065f46; } .b-late { background:#fee2e2; color:#991b1b; } .b-leave { background:#fef3c7; color:#92400e; } .b-pending { background:#e2e8f0; color:#475569; }
-    .mini-btn { border:none; padding:4px 8px; border-radius:5px; font-size:0.74rem; font-weight:600; cursor:pointer; margin:1px; }
+    .mini-btn { border:none; padding:5px 9px; border-radius:5px; font-size:0.75rem; font-weight:600; cursor:pointer; margin:1px; }
     .sub-tabs { display:flex; gap:8px; margin-bottom:18px; border-bottom:2px solid var(--border); padding-bottom:10px; flex-wrap:wrap; }
     .sub-btn { border:1px solid var(--border); background:#fff; padding:8px 14px; border-radius:8px; font-weight:700; font-size:0.85rem; cursor:pointer; color:var(--navy); }
     .sub-btn.active { background:var(--navy); color:#fff; border-color:var(--navy); }
@@ -58,7 +54,7 @@
 </head>
 <body>
   <script>
-    const SUPABASE_URL = "https://yiyyxgzjbdxzmfdueolz.supabase.co";
+    const SUPABASE_URL = "https://supabase.co";
     const SUPABASE_KEY = "sb_publishable_6a8HXg6YF7biw_BjLPcFPw_Cu87QWcC";
     const SENIOR_REGISTRAR_PIN = "9999";
     const REGISTRAR_PIN = "1234";
@@ -84,14 +80,14 @@
     </div>
   </header>
   <main>
-    <!-- STAFF KIOSK & DAILY DUTIES -->
     <div id="tab-kiosk">
       <div class="two-col">
         <div class="card" style="border-top:4px solid var(--royal);">
           <h2>1. Daily Arrival &amp; Departure</h2>
-          <p class="subtext">Select your name to clock in/out and load your Job Description duties.</p>
+          <p class="subtext">Select your name and enter your personal 4-digit PIN.</p>
           <select id="staff-select" onchange="onStaffSelectChange()"></select>
-          <div id="staff-unit-tag" style="margin-top:8px;font-size:0.82rem;color:var(--royal);font-weight:700;"></div>
+          <div id="staff-unit-tag" style="margin:8px 0;font-size:0.82rem;color:var(--royal);font-weight:700;"></div>
+          <input id="staff-pin-input" type="password" maxlength="6" placeholder="Enter Your 4-Digit Staff PIN" style="text-align:center;letter-spacing:3px;font-weight:700;" />
           <div class="btn-row">
             <button class="btn btn-in" onclick="clockAction('in')">Clock In (Arrival)</button>
             <button class="btn btn-out" onclick="clockAction('out')">Clock Out (Departure)</button>
@@ -104,7 +100,7 @@
             <h2>2. Daily Job Description Checklist</h2>
             <span id="duty-counter" class="badge b-pending">0 / 0 Done</span>
           </div>
-          <p class="subtext">Tick all duties completed today (<span id="today-lbl-2"></span>) and click Save.</p>
+          <p class="subtext">Tick duties completed today (<span id="today-lbl-2"></span>), enter your PIN on the left, and Save.</p>
           <div id="jd-checklist" class="task-list">
             <p style="color:var(--muted);font-size:0.88rem;">Select your name on the left to view your official tasks.</p>
           </div>
@@ -128,12 +124,11 @@
       </div>
     </div>
 
-    <!-- SUPERVISOR & REPORTS VIEW -->
     <div id="tab-admin" class="hidden">
       <div id="pin-box" class="card" style="max-width:420px;margin:0 auto;text-align:center;">
         <h2>Supervisor Access</h2>
-        <p class="subtext">Enter <b>Senior Registrar PIN</b> (Full Division) or <b>Registrar PIN</b> (Case Management Unit).</p>
-        <input id="pin-in" type="password" placeholder="Enter PIN" style="text-align:center;letter-spacing:4px;" />
+        <p class="subtext">Enter <b>Senior Registrar PIN</b> or <b>Registrar PIN</b>.</p>
+        <input id="pin-in" type="password" placeholder="Enter Supervisor PIN" style="text-align:center;letter-spacing:4px;" />
         <button class="btn btn-dark" style="width:100%;margin-top:12px;" onclick="unlock()">Unlock Dashboard</button>
       </div>
 
@@ -146,16 +141,14 @@
         <div class="sub-tabs">
           <button id="sub-daily" class="sub-btn active" onclick="showSubTab('daily')">Daily Attendance &amp; Override</button>
           <button id="sub-reports" class="sub-btn" onclick="showSubTab('reports')">Daily / Weekly / Monthly Reports</button>
-          <button id="sub-review" class="sub-btn" onclick="showSubTab('review')">3-Month Performance &amp; Retention Review</button>
+          <button id="sub-review" class="sub-btn" onclick="showSubTab('review')">3-Month Retention Review</button>
+          <button id="sub-directory" class="sub-btn" onclick="showSubTab('directory')">Staff PINs &amp; Emails</button>
         </div>
 
-        <!-- SUBTAB 1: DAILY OVERRIDE -->
         <div id="view-daily" class="card">
           <div class="toolbar">
             <h3>Daily Attendance &amp; Duty Log</h3>
-            <div class="filter-bar">
-              <input id="date-pick" type="date" onchange="loadAll()" />
-            </div>
+            <div class="filter-bar"><input id="date-pick" type="date" onchange="loadAll()" /></div>
           </div>
           <div style="overflow-x:auto;">
             <table>
@@ -165,48 +158,54 @@
           </div>
         </div>
 
-        <!-- SUBTAB 2: PERIOD REPORTS -->
         <div id="view-reports" class="card hidden">
           <div class="toolbar">
-            <div><h3>Staff Activity &amp; Attendance Report</h3><p class="subtext" style="margin:0;">Filter by staff member and timeframe (Daily, Weekly, or Monthly).</p></div>
+            <div><h3>Staff Activity &amp; Attendance Report</h3><p class="subtext" style="margin:0;">Filter by staff member and timeframe.</p></div>
             <div class="filter-bar">
               <select id="rep-period" onchange="runPeriodReport()">
-                <option value="daily">Daily Report (Selected Date)</option>
-                <option value="weekly">Weekly Report (Last 7 Days)</option>
-                <option value="monthly" selected>Monthly Report (Last 30 Days)</option>
+                <option value="daily">Daily Report</option>
+                <option value="weekly">Weekly Report (7 Days)</option>
+                <option value="monthly" selected>Monthly Report (30 Days)</option>
               </select>
               <select id="rep-staff" onchange="runPeriodReport()"><option value="ALL">All Permitted Staff</option></select>
-              <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodCSV()">Export Report CSV</button>
+              <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodCSV()">Export CSV</button>
             </div>
           </div>
           <div style="overflow-x:auto;">
             <table>
-              <thead><tr><th>Staff Name</th><th>Unit &amp; Role</th><th>Days Present</th><th>On Time</th><th>Late</th><th>Leave/Absent</th><th>Total Duties Done</th><th>Avg Duty %</th></tr></thead>
+              <thead><tr><th>Staff Name</th><th>Unit &amp; Role</th><th>Present</th><th>On Time</th><th>Late</th><th>Leave/Absent</th><th>Duties Done</th><th>Avg Duty %</th></tr></thead>
               <tbody id="report-rows"></tbody>
             </table>
           </div>
         </div>
 
-        <!-- SUBTAB 3: 3-MONTH RETENTION REVIEW -->
         <div id="view-review" class="card hidden">
           <div class="toolbar">
-            <div>
-              <h3>3-Month (90-Day) Staff Performance &amp; Retention Evaluation</h3>
-              <p class="subtext" style="margin:0;">Combines 90-day punctuality (50%) + daily JD duty completion (50%) to guide retention or termination decisions.</p>
-            </div>
-            <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportReviewCSV()">Export 3-Month Review CSV</button>
+            <div><h3>3-Month (90-Day) Staff Performance &amp; Retention Review</h3><p class="subtext" style="margin:0;">50% 90-day punctuality + 50% daily duty completion.</p></div>
+            <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportReviewCSV()">Export CSV</button>
           </div>
           <div style="overflow-x:auto;">
             <table>
-              <thead><tr><th>Staff Member</th><th>Unit &amp; Role</th><th>90d Punctuality</th><th>90d Duty Score</th><th>Overall Score</th><th>HR Recommendation</th></tr></thead>
+              <thead><tr><th>Staff Member</th><th>Unit &amp; Role</th><th>90d Punctuality</th><th>90d Duty Score</th><th>Overall</th><th>HR Recommendation</th></tr></thead>
               <tbody id="review-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-directory" class="card hidden">
+          <div class="toolbar">
+            <div><h3>Staff PINs &amp; Official Email Directory</h3><p class="subtext" style="margin:0;">Edit personal 4-digit PINs or add official email addresses anytime.</p></div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Staff Name &amp; Role</th><th>Personal PIN</th><th>Official Email (Optional)</th><th>Action</th></tr></thead>
+              <tbody id="dir-rows"></tbody>
             </table>
           </div>
         </div>
       </div>
     </div>
   </main>
-
   <script>
     const JD_TASKS = {
       senior_registrar: [
@@ -290,72 +289,52 @@
       document.getElementById('btn-admin').classList.toggle('active', t === 'admin');
     }
     function showSubTab(s) {
-      ['daily','reports','review'].forEach(x => {
+      ['daily','reports','review','directory'].forEach(x => {
         document.getElementById('view-' + x).classList.toggle('hidden', x !== s);
         document.getElementById('sub-' + x).classList.toggle('active', x === s);
       });
       if (s === 'reports') runPeriodReport();
       if (s === 'review') runThreeMonthReview();
+      if (s === 'directory') renderDirectory();
     }
     function unlock() {
       const pin = document.getElementById('pin-in').value.trim();
-      if (pin === SENIOR_REGISTRAR_PIN) {
-        adminRole = 'SENIOR';
-        document.getElementById('role-banner').textContent = 'Access Level: Senior Registrar (Mikaere Neneia) — Full Division Oversight';
-      } else if (pin === REGISTRAR_PIN) {
-        adminRole = 'REGISTRAR';
-        document.getElementById('role-banner').textContent = 'Access Level: Registrar (Mark Andrew) — Case Management Unit Supervision';
-      } else return alert('Incorrect PIN');
+      if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) — Full Division Oversight'; }
+      else if (pin === REGISTRAR_PIN) { adminRole = 'REGISTRAR'; document.getElementById('role-banner').textContent = 'Access: Registrar (Mark Andrew) — Case Management Unit Supervision'; }
+      else return alert('Incorrect Supervisor PIN');
       document.getElementById('pin-box').classList.add('hidden');
       document.getElementById('admin-box').classList.remove('hidden');
       applyScopeAndRender();
     }
-    function lockAdmin() {
-      adminRole = null; document.getElementById('pin-in').value = '';
-      document.getElementById('pin-box').classList.remove('hidden');
-      document.getElementById('admin-box').classList.add('hidden');
-    }
-    function getStatus(d) {
-      const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
-      const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value;
-      return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late';
-    }
-    function badgeHtml(st) {
-      if (!st) return '<span class="badge b-pending">Pending</span>';
-      if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>';
-      if (st === 'Late') return '<span class="badge b-late">Late</span>';
-      return `<span class="badge b-leave">${st}</span>`;
+    function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
+    function getStatus(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late'; }
+    function badgeHtml(st) { if (!st) return '<span class="badge b-pending">Pending</span>'; if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>'; if (st === 'Late') return '<span class="badge b-late">Late</span>'; return `<span class="badge b-leave">${st}</span>`; }
+    function verifyStaffPin(id) {
+      const stf = allStaff.find(s => s.id === id);
+      const entered = document.getElementById('staff-pin-input').value.trim();
+      if (!stf) return { ok: false, msg: 'Please select your name first.' };
+      if (!entered) return { ok: false, msg: 'Please enter your personal 4-digit Staff PIN.' };
+      if (entered !== stf.pin) return { ok: false, msg: 'Incorrect Staff PIN. Check with Senior Registrar or Registrar.' };
+      return { ok: true, stf };
     }
 
     function onStaffSelectChange() {
-      const id = document.getElementById('staff-select').value;
-      const stf = allStaff.find(s => s.id === id);
-      const box = document.getElementById('jd-checklist');
-      const tag = document.getElementById('staff-unit-tag');
+      const id = document.getElementById('staff-select').value, stf = allStaff.find(s => s.id === id), box = document.getElementById('jd-checklist'), tag = document.getElementById('staff-unit-tag');
       if (!stf) { box.innerHTML = '<p style="color:var(--muted);font-size:0.88rem;">Select your name on the left to view your official tasks.</p>'; tag.textContent = ''; return; }
       tag.textContent = `${stf.role} • ${stf.unit}`;
-      const tasks = JD_TASKS[stf.role_key] || JD_TASKS.clerk;
-      const existingDuty = todayDuties.find(d => d.staff_id === id);
-      const doneList = existingDuty ? existingDuty.completed_tasks : [];
+      const tasks = JD_TASKS[stf.role_key] || JD_TASKS.clerk, existingDuty = todayDuties.find(d => d.staff_id === id), doneList = existingDuty ? existingDuty.completed_tasks : [];
       document.getElementById('case-notes').value = existingDuty?.case_notes || '';
       box.innerHTML = tasks.map(t => `<label class="task-item"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t}</span></label>`).join('');
       updateDutyCounter();
     }
-    function updateDutyCounter() {
-      const all = document.querySelectorAll('.jd-chk').length;
-      const checked = document.querySelectorAll('.jd-chk:checked').length;
-      document.getElementById('duty-counter').textContent = `${checked} / ${all} Done`;
-    }
+    function updateDutyCounter() { document.getElementById('duty-counter').textContent = `${document.querySelectorAll('.jd-chk:checked').length} / ${document.querySelectorAll('.jd-chk').length} Done`; }
     async function saveDailyDuties() {
-      const id = document.getElementById('staff-select').value;
-      const dMsg = document.getElementById('duty-msg');
-      if (!id) { dMsg.textContent = 'Select your name first.'; dMsg.className = 'msg msg-err'; return; }
-      const chks = [...document.querySelectorAll('.jd-chk')];
-      const completed = chks.filter(c => c.checked).map(c => c.value);
-      const notes = document.getElementById('case-notes').value.trim();
+      const id = document.getElementById('staff-select').value, dMsg = document.getElementById('duty-msg'), check = verifyStaffPin(id);
+      if (!check.ok) { dMsg.textContent = check.msg; dMsg.className = 'msg msg-err'; return; }
+      const chks = [...document.querySelectorAll('.jd-chk')], completed = chks.filter(c => c.checked).map(c => c.value), notes = document.getElementById('case-notes').value.trim();
       const { error } = await db.from('daily_duties').upsert({ staff_id: id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
       if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
-      else { dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
+      else { dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for ${check.stf.full_name}!`; dMsg.className = 'msg msg-ok'; loadAll(); }
     }
     async function loadAll() {
       const { data: sData, error } = await db.from('staff').select('*').eq('is_active', true).order('staff_id');
@@ -368,9 +347,7 @@
       const { data: tDut } = await db.from('daily_duties').select('*').eq('log_date', todayStr());
       todayAtt = tAtt || []; todayDuties = tDut || [];
       document.getElementById('kiosk-rows').innerHTML = allStaff.map(s => {
-        const l = todayAtt.find(x => x.staff_id === s.id);
-        const d = todayDuties.find(x => x.staff_id === s.id);
-        const dTxt = d ? `${d.completed_tasks.length}/${d.total_tasks_available}` : '0';
+        const l = todayAtt.find(x => x.staff_id === s.id), d = todayDuties.find(x => x.staff_id === s.id), dTxt = d ? `${d.completed_tasks.length}/${d.total_tasks_available}` : '0';
         return `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b></td><td>${s.role}<br><span style="font-size:0.76rem;color:var(--muted);">${s.unit}</span></td><td style="font-family:monospace;">${fmtTime(l?.time_in)}</td><td style="font-family:monospace;">${fmtTime(l?.time_out)}</td><td>${badgeHtml(l?.status)}</td><td><b>${dTxt}</b></td></tr>`;
       }).join('');
       if (cur) onStaffSelectChange();
@@ -385,16 +362,25 @@
       const { data: aAtt } = await db.from('attendance_logs').select('*').eq('log_date', dPick);
       const { data: aDut } = await db.from('daily_duties').select('*').eq('log_date', dPick);
       document.getElementById('admin-rows').innerHTML = visibleStaff.map(s => {
-        const l = (aAtt || []).find(x => x.staff_id === s.id);
-        const d = (aDut || []).find(x => x.staff_id === s.id);
+        const l = (aAtt || []).find(x => x.staff_id === s.id), d = (aDut || []).find(x => x.staff_id === s.id);
         const dutSummary = d ? `<b>${d.completed_tasks.length}/${d.total_tasks_available} tasks</b>${d.case_notes ? '<br><span style="font-size:0.75rem;color:var(--muted);">Note: ' + d.case_notes + '</span>' : ''}` : 'None logged';
         return `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b><br><span style="font-size:0.76rem;color:var(--muted);">${s.role} • ${s.unit}</span></td><td style="font-size:0.8rem;font-family:monospace;">In: ${fmtTime(l?.time_in)}<br>Out: ${fmtTime(l?.time_out)}</td><td>${badgeHtml(l?.status)}</td><td>${dutSummary}</td><td><button onclick="setSt('${s.id}','On Time')" class="mini-btn b-ontime">On Time</button><button onclick="setSt('${s.id}','Late')" class="mini-btn b-late">Late</button><button onclick="setSt('${s.id}','On Leave')" class="mini-btn b-leave">Leave</button><button onclick="setSt('${s.id}','Absent')" class="mini-btn b-pending">Absent</button></td></tr>`;
       }).join('');
+      renderDirectory();
+    }
+    function renderDirectory() {
+      document.getElementById('dir-rows').innerHTML = visibleStaff.map(s => `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b><br><span style="font-size:0.76rem;color:var(--muted);">${s.role} • ${s.unit}</span></td><td><input id="pin-edit-${s.id}" value="${s.pin || ''}" maxlength="6" style="width:90px;font-family:monospace;font-weight:700;" /></td><td><input id="email-edit-${s.id}" value="${s.email || ''}" placeholder="name@judiciary.gov.ki" style="width:220px;" /></td><td><button onclick="saveStaffAccess('${s.id}')" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;">Save</button></td></tr>`).join('');
+    }
+    async function saveStaffAccess(id) {
+      const newPin = document.getElementById('pin-edit-' + id).value.trim(), newEmail = document.getElementById('email-edit-' + id).value.trim();
+      if (!newPin) return alert('PIN cannot be empty.');
+      const { error } = await db.from('staff').update({ pin: newPin, email: newEmail }).eq('id', id);
+      if (error) alert(error.message); else { alert('Staff PIN & Email updated!'); loadAll(); }
     }
     async function clockAction(type) {
-      const id = document.getElementById('staff-select').value, m = document.getElementById('msg');
-      if (!id) { m.textContent = 'Select your name first.'; m.className = 'msg msg-err'; return; }
-      const now = new Date(), stf = allStaff.find(s => s.id === id);
+      const id = document.getElementById('staff-select').value, m = document.getElementById('msg'), check = verifyStaffPin(id);
+      if (!check.ok) { m.textContent = check.msg; m.className = 'msg msg-err'; return; }
+      const now = new Date(), stf = check.stf;
       const { data: ex } = await db.from('attendance_logs').select('*').eq('staff_id', id).eq('log_date', todayStr()).maybeSingle();
       if (type === 'in') {
         if (ex?.time_in) { m.textContent = `${stf.full_name} already clocked in at ${fmtTime(ex.time_in)}.`; m.className = 'msg msg-err'; return; }
