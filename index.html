@@ -133,7 +133,7 @@
         <img src="logo.png" alt="High Court Seal" onerror="this.style.display=\"none\"" />
         <h2 style="font-size:1.3rem;">Welcome to Court of Appeal and High Court Monitoring System</h2>
         <p class="subtext">Please select your name and enter your 4-digit code to sign in.</p>
-        <select id="staff-select" style="margin-bottom:12px;"></select>
+        <input id="staff-select" list="staff-datalist" placeholder="Type or choose your name..." autocomplete="off" style="margin-bottom:12px;" /><datalist id="staff-datalist"></datalist>
         <input id="staff-pin-input" type="password" onkeydown="if(event.key==='Enter') signInStaff()" maxlength="6" placeholder="Enter Your 4-Digit Code" style="text-align:center;letter-spacing:4px;font-weight:700;margin-bottom:14px;" />
         <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="signInStaff()">Sign In</button>
         <div id="login-msg" class="msg hidden"></div>
@@ -275,4 +275,5 @@
   <script src="app.js?v=3"></script>
 </body>
 </html>
+
 
