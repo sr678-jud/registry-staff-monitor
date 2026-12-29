@@ -199,7 +199,7 @@
 <div id="jd-checklist" class="task-list"></div>
 <div id="custom-task-row" style="display:flex;gap:8px;margin:10px 0;"><input id="new-custom-task" placeholder="Add a new recurring duty to your checklist..." style="flex:1;padding:9px 11px;font-size:0.86rem;" /><button type="button" class="btn btn-dark" style="padding:9px 14px;font-size:0.84rem;white-space:nowrap;" onclick="addCustomTask()">+ Add Task</button></div>
           <textarea id="case-notes" rows="2" placeholder="Optional: Case numbers handled, outer island circuit notes, or remarks..."></textarea>
-          <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="saveDailyDuties()">Save Today's Completed Duties</button>
+          <button class="btn btn-primary" style="width:100%;margin-top:10px;" id="save-duties-btn" onclick="saveDailyDuties()">Save Today's Completed Duties</button>
           <div id="duty-msg" class="msg hidden"></div>
         </div>
 
@@ -308,6 +308,7 @@
   <script src="app.js?v=4"></script>
 </body>
 </html>
+
 
 
 
