@@ -366,7 +366,9 @@
       const dMsg = document.getElementById('duty-msg'), chks = [...document.querySelectorAll('.jd-chk')], completed = chks.filter(c => c.checked).map(c => c.value), notes = document.getElementById('case-notes').value.trim();
       const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
       if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
-      else { await recordAudit(currentStaff, 'DUTIES_SAVED', `Saved ${completed.length}/${chks.length} duties` + (notes ? ` | Notes: ${notes}` : '')); dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
+      else { await recordAudit(currentStaff, 'DUTIES_SAVED', `Saved ${completed.length}/${chks.length} duties` + (notes ? ` | Notes: ${notes}` : '')); dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok';     document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
+    document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+    loadAll(); }
     }
 
     async function loadAll() {
@@ -402,7 +404,9 @@
       renderDirectory();
     }
     function renderDirectory() { document.getElementById('dir-rows').innerHTML = visibleStaff.map(s => `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b><br><span style="font-size:0.76rem;color:var(--muted);">${s.role} • ${s.unit}</span></td><td><input id="pin-edit-${s.id}" value="${s.pin || ''}" maxlength="6" style="width:90px;font-family:monospace;font-weight:700;" /></td><td><input id="email-edit-${s.id}" value="${s.email || ''}" placeholder="name@judiciary.gov.ki" style="width:220px;" /></td><td><button onclick="saveStaffAccess('${s.id}')" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;">Save</button></td></tr>`).join(''); }
-    async function saveStaffAccess(id) { const newPin = document.getElementById('pin-edit-' + id).value.trim(), newEmail = document.getElementById('email-edit-' + id).value.trim(); if (!newPin) return alert('PIN cannot be empty.'); const { error } = await db.from('staff').update({ pin: newPin, email: newEmail }).eq('id', id); if (error) alert(error.message); else { alert('Updated!'); loadAll(); } }
+    async function saveStaffAccess(id) { const newPin = document.getElementById('pin-edit-' + id).value.trim(), newEmail = document.getElementById('email-edit-' + id).value.trim(); if (!newPin) return alert('PIN cannot be empty.'); const { error } = await db.from('staff').update({ pin: newPin, email: newEmail }).eq('id', id); if (error) alert(error.message); else { alert('Updated!');     document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
+    document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+    loadAll(); } }
     async function clockAction(type) {
       if (!currentStaff) return;
       const m = document.getElementById('msg'), now = new Date();
@@ -416,7 +420,9 @@
         await db.from('attendance_logs').update({ time_out: now.toISOString() }).eq('id', ex.id);
         await recordAudit(currentStaff, 'CLOCK_OUT', 'Clocked Out'); m.textContent = `Checked out: ${currentStaff.full_name} at ${fmtTime(now.toISOString())}.`; m.className = 'msg msg-ok';
       }
-      loadAll();
+          document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
+    document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+    loadAll();
     }
     async function setSt(id, status) {
       const d = document.getElementById('date-pick').value, targetStf = allStaff.find(x => x.id === id) || { id, full_name: 'Staff' };
@@ -457,8 +463,11 @@
     function exportPeriodCSV() { const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %','Completed Tasks'], ...lastReportRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%', `"${(r.taskList || []).join('; ').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click(); }
     function exportReviewCSV() { const rows = [['Name','Unit','Role','90d Punctuality','90d Duty Score','Overall Score','HR Recommendation'], ...lastReviewRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.punctPct + '%', r.dutyPct + '%', r.overall + '%', `"${r.rec}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_3Month_Retention_Review_${todayStr()}.csv`; a.click(); }
     function exportAuditCSV() { const d = document.getElementById('audit-date-pick').value || todayStr(), rows = [['Date','Time','Staff Name','Action','Device ID','Flagged','Details'], ...lastAuditRows.map(r => [r.log_date, fmtTime(r.created_at), `"${r.staff_name}"`, r.action_type, r.device_id, r.is_flagged ? 'YES' : 'NO', `"${(r.details || '').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(x => x.join(',')).join('\n')); a.download = `Court_Audit_Logs_${d}.csv`; a.click(); }
+        document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
+    document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
     loadAll();
   </script>
 </body>
 </html>
+
 
