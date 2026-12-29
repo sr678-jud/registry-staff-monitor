@@ -6,29 +6,37 @@
   <title>Court of Appeal and High Court Monitoring System</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root { --navy:#0b1f3a; --royal:#0077c8; --gold:#d4af37; --bg:#f1f5f9; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#cbd5e1; --green:#059669; --red:#dc2626; --amber:#d97706; }
+    :root { --navy:#0b1f3a; --royal:#0077c8; --gold:#d4af37; --bg:#f1f5f9; --card:rgba(255,255,255,0.95); --text:#1e293b; --muted:#64748b; --border:#cbd5e1; --green:#059669; --red:#dc2626; --amber:#d97706; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif; }
-    body { background:var(--bg); color:var(--text); min-height:100vh; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; position:relative; }
+    body::before {
+      content:""; position:fixed; inset:0; background:url('logo.png') center center no-repeat;
+      background-size:min(68vw, 540px); opacity:0.065; pointer-events:none; z-index:0;
+    }
+    header, main { position:relative; z-index:1; }
     header { background:linear-gradient(135deg,var(--navy) 0%,#102a4d 100%); color:#fff; border-bottom:4px solid var(--gold); padding:14px 20px; box-shadow:0 4px 12px rgba(0,0,0,0.15); }
     .header-inner { max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
     .brand { display:flex; align-items:center; gap:14px; }
-    .brand img { width:64px; height:64px; object-fit:contain; background:#fff; border-radius:50%; padding:4px; border:2px solid var(--gold); }
-    .brand h1 { font-size:1.25rem; font-weight:700; }
-    .brand p { font-size:0.82rem; color:#cbd5e1; margin-top:2px; }
+    .brand img { width:60px; height:60px; object-fit:contain; background:#fff; border-radius:50%; padding:4px; border:2px solid var(--gold); }
+    .brand h1 { font-size:1.22rem; font-weight:700; }
+    .brand p { font-size:0.8rem; color:#cbd5e1; margin-top:2px; }
     .controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
     .clock-box { background:rgba(255,255,255,0.1); border:1px solid rgba(212,175,55,0.5); padding:7px 12px; border-radius:8px; font-family:Consolas,monospace; font-size:0.95rem; font-weight:700; color:#fde047; }
     .nav-tabs { display:flex; background:rgba(0,0,0,0.3); padding:4px; border-radius:8px; gap:4px; }
     .nav-btn { border:none; background:transparent; color:#cbd5e1; padding:7px 13px; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.85rem; }
     .nav-btn.active { background:var(--royal); color:#fff; }
-    main { max-width:1200px; margin:24px auto; padding:0 18px; }
+    main { max-width:1200px; margin:28px auto; padding:0 18px; }
     .hidden { display:none !important; }
-    .card { background:var(--card); border-radius:12px; border:1px solid var(--border); box-shadow:0 2px 8px rgba(15,23,42,0.05); padding:22px; margin-bottom:22px; }
+    .card { background:var(--card); border-radius:12px; border:1px solid var(--border); box-shadow:0 4px 14px rgba(15,23,42,0.06); padding:24px; margin-bottom:22px; backdrop-filter:blur(2px); }
+    .login-card { max-width:460px; margin:48px auto; text-align:center; border-top:5px solid var(--gold); padding:32px 28px; }
+    .login-card img { width:84px; height:84px; object-fit:contain; margin:0 auto 14px auto; display:block; }
+    .welcome-banner { background:linear-gradient(135deg,#0b1f3a,#163863); color:#fff; border-left:5px solid var(--gold); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
     .two-col { display:grid; grid-template-columns:1fr 1.35fr; gap:22px; align-items:start; }
     @media(max-width:860px){ .two-col { grid-template-columns:1fr; } }
-    h2 { font-size:1.15rem; color:var(--navy); margin-bottom:4px; }
+    h2 { font-size:1.18rem; color:var(--navy); margin-bottom:6px; }
     h3 { font-size:1rem; color:var(--navy); }
-    .subtext { font-size:0.85rem; color:var(--muted); margin-bottom:14px; }
-    select, input, textarea { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.92rem; background:#fff; }
+    .subtext { font-size:0.86rem; color:var(--muted); margin-bottom:14px; }
+    select, input, textarea { width:100%; padding:11px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.94rem; background:#fff; }
     .btn-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
     .btn { border:none; border-radius:8px; padding:11px 14px; font-weight:700; font-size:0.9rem; cursor:pointer; color:#fff; }
     .btn-in { background:var(--green); } .btn-out { background:var(--amber); } .btn-primary { background:var(--royal); } .btn-dark { background:var(--navy); }
@@ -36,7 +44,6 @@
     .msg-ok { background:#d1fae5; color:#065f46; } .msg-err { background:#fee2e2; color:#991b1b; }
     .task-list { display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto; padding-right:4px; margin:12px 0; }
     .task-item { display:flex; align-items:flex-start; gap:10px; padding:9px 11px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; cursor:pointer; font-size:0.86rem; line-height:1.35; }
-    .task-item:hover { border-color:var(--royal); background:#f0f9ff; }
     .task-item input[type=checkbox] { width:17px; height:17px; margin-top:2px; accent-color:var(--royal); cursor:pointer; flex-shrink:0; }
     .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
     .filter-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -54,7 +61,7 @@
 </head>
 <body>
   <script>
-    const SUPABASE_URL = "https://yiyyxgzjbdxzmfdueolz.supabase.co";
+    const SUPABASE_URL = "https://" + "yiyyxgzjbdxzmfdueolz." + "supabase" + ".co";
     const SUPABASE_KEY = "sb_publishable_6a8HXg6YF7biw_BjLPcFPw_Cu87QWcC";
     const SENIOR_REGISTRAR_PIN = "9999";
     const REGISTRAR_PIN = "1234";
@@ -73,7 +80,7 @@
       <div class="controls">
         <div id="clock" class="clock-box">--:--:--</div>
         <div class="nav-tabs">
-          <button id="btn-kiosk" class="nav-btn active" onclick="showMainTab('kiosk')">Staff Check-In &amp; Duties</button>
+          <button id="btn-kiosk" class="nav-btn active" onclick="showMainTab('kiosk')">Staff Portal</button>
           <button id="btn-admin" class="nav-btn" onclick="showMainTab('admin')">Supervisor &amp; Reports</button>
         </div>
       </div>
@@ -81,51 +88,69 @@
   </header>
   <main>
     <div id="tab-kiosk">
-      <div class="two-col">
-        <div class="card" style="border-top:4px solid var(--royal);">
-          <h2>1. Daily Arrival &amp; Departure</h2>
-          <p class="subtext">Select your name and enter your personal 4-digit PIN.</p>
-          <select id="staff-select" onchange="onStaffSelectChange()"></select>
-          <div id="staff-unit-tag" style="margin:8px 0;font-size:0.82rem;color:var(--royal);font-weight:700;"></div>
-          <input id="staff-pin-input" type="password" maxlength="6" placeholder="Enter Your 4-Digit Staff PIN" style="text-align:center;letter-spacing:3px;font-weight:700;" />
-          <div class="btn-row">
-            <button class="btn btn-in" onclick="clockAction('in')">Clock In (Arrival)</button>
-            <button class="btn btn-out" onclick="clockAction('out')">Clock Out (Departure)</button>
-          </div>
-          <div id="msg" class="msg hidden"></div>
-        </div>
-
-        <div class="card" style="border-top:4px solid var(--gold);">
-          <div class="toolbar" style="margin-bottom:4px;">
-            <h2>2. Daily Job Description Checklist</h2>
-            <span id="duty-counter" class="badge b-pending">0 / 0 Done</span>
-          </div>
-          <p class="subtext">Tick duties completed today (<span id="today-lbl-2"></span>), enter your PIN on the left, and Save.</p>
-          <div id="jd-checklist" class="task-list">
-            <p style="color:var(--muted);font-size:0.88rem;">Select your name on the left to view your official tasks.</p>
-          </div>
-          <textarea id="case-notes" rows="2" placeholder="Optional: Case numbers handled, outer island circuit notes, or remarks..."></textarea>
-          <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="saveDailyDuties()">Save Today's Completed Duties</button>
-          <div id="duty-msg" class="msg hidden"></div>
-        </div>
+      <!-- WELCOMING SIGN-IN GATE -->
+      <div id="staff-login-gate" class="card login-card">
+        <img src="logo.png" alt="High Court Seal" onerror="this.style.display='none'" />
+        <h2 style="font-size:1.3rem;">Welcome to Court of Appeal and High Court Monitoring System</h2>
+        <p class="subtext">Please select your name and enter your 4-digit code to sign in.</p>
+        <select id="staff-select" style="margin-bottom:12px;"></select>
+        <input id="staff-pin-input" type="password" maxlength="6" placeholder="Enter Your 4-Digit Code" style="text-align:center;letter-spacing:4px;font-weight:700;margin-bottom:14px;" />
+        <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="signInStaff()">Sign In</button>
+        <div id="login-msg" class="msg hidden"></div>
       </div>
 
-      <div class="card">
-        <div class="toolbar">
-          <h3>Today's Live Division Board (<span id="today-lbl"></span>)</h3>
-          <button class="btn btn-primary" style="padding:6px 12px;font-size:0.82rem;" onclick="loadAll()">Refresh</button>
+      <!-- LOADED AFTER STAFF SIGN-IN -->
+      <div id="staff-workspace" class="hidden">
+        <div class="card welcome-banner">
+          <div>
+            <h2 id="welcome-staff-title" style="color:#fff;font-size:1.35rem;margin-bottom:2px;">Welcome</h2>
+            <p id="welcome-staff-sub" style="color:#fde047;font-size:0.88rem;font-weight:600;"></p>
+          </div>
+          <button class="btn btn-out" style="padding:8px 16px;" onclick="signOutStaff()">Sign Out</button>
         </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead><tr><th>ID</th><th>Name</th><th>Role &amp; Unit</th><th>Time In</th><th>Time Out</th><th>Status</th><th>Duties Done</th></tr></thead>
-            <tbody id="kiosk-rows"></tbody>
-          </table>
+
+        <div class="two-col">
+          <div class="card" style="border-top:4px solid var(--royal);">
+            <h2>1. Daily Arrival &amp; Departure</h2>
+            <p class="subtext">Record your official arrival or departure time for today (<span id="today-lbl-1"></span>).</p>
+            <div class="btn-row">
+              <button class="btn btn-in" onclick="clockAction('in')">Clock In (Arrival)</button>
+              <button class="btn btn-out" onclick="clockAction('out')">Clock Out (Departure)</button>
+            </div>
+            <div id="msg" class="msg hidden"></div>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--gold);">
+            <div class="toolbar" style="margin-bottom:4px;">
+              <h2>2. Daily Job Description Checklist</h2>
+              <span id="duty-counter" class="badge b-pending">0 / 0 Done</span>
+            </div>
+            <p class="subtext">Tick all duties completed today (<span id="today-lbl-2"></span>) and click Save.</p>
+            <div id="jd-checklist" class="task-list"></div>
+            <textarea id="case-notes" rows="2" placeholder="Optional: Case numbers handled, outer island circuit notes, or remarks..."></textarea>
+            <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="saveDailyDuties()">Save Today's Completed Duties</button>
+            <div id="duty-msg" class="msg hidden"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <h3>Today's Live Division Board (<span id="today-lbl"></span>)</h3>
+            <button class="btn btn-primary" style="padding:6px 12px;font-size:0.82rem;" onclick="loadAll()">Refresh</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Role &amp; Unit</th><th>Time In</th><th>Time Out</th><th>Status</th><th>Duties Done</th></tr></thead>
+              <tbody id="kiosk-rows"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
 
+    <!-- SUPERVISOR & REPORTS VIEW -->
     <div id="tab-admin" class="hidden">
-      <div id="pin-box" class="card" style="max-width:420px;margin:0 auto;text-align:center;">
+      <div id="pin-box" class="card" style="max-width:420px;margin:30px auto;text-align:center;border-top:4px solid var(--gold);">
         <h2>Supervisor Access</h2>
         <p class="subtext">Enter <b>Senior Registrar PIN</b> or <b>Registrar PIN</b>.</p>
         <input id="pin-in" type="password" placeholder="Enter Supervisor PIN" style="text-align:center;letter-spacing:4px;" />
@@ -272,15 +297,14 @@
       ]
     };
 
-    let allStaff = [], visibleStaff = [], todayAtt = [], todayDuties = [], adminRole = null;
+    let allStaff = [], visibleStaff = [], todayAtt = [], todayDuties = [], adminRole = null, currentStaff = null;
     const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date());
     const daysAgoStr = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(d); };
     const fmtTime = iso => iso ? new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(iso)).toUpperCase() : '--:--';
 
     setInterval(() => { document.getElementById('clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(new Date()).toUpperCase(); }, 1000);
     document.getElementById('date-pick').value = todayStr();
-    document.getElementById('today-lbl').textContent = todayStr();
-    document.getElementById('today-lbl-2').textContent = todayStr();
+    ['today-lbl','today-lbl-1','today-lbl-2'].forEach(id => document.getElementById(id).textContent = todayStr());
 
     function showMainTab(t) {
       document.getElementById('tab-kiosk').classList.toggle('hidden', t !== 'kiosk');
@@ -297,6 +321,30 @@
       if (s === 'review') runThreeMonthReview();
       if (s === 'directory') renderDirectory();
     }
+    function signInStaff() {
+      const id = document.getElementById('staff-select').value;
+      const pin = document.getElementById('staff-pin-input').value.trim();
+      const lMsg = document.getElementById('login-msg');
+      const stf = allStaff.find(s => s.id === id);
+      if (!stf) { lMsg.textContent = 'Please select your name from the dropdown.'; lMsg.className = 'msg msg-err'; return; }
+      if (pin !== stf.pin) { lMsg.textContent = 'Incorrect 4-digit code. Please try again.'; lMsg.className = 'msg msg-err'; return; }
+      lMsg.classList.add('hidden');
+      currentStaff = stf;
+      document.getElementById('welcome-staff-title').textContent = `Welcome, ${stf.full_name}`;
+      document.getElementById('welcome-staff-sub').textContent = `${stf.role} • ${stf.unit} (${stf.staff_id})`;
+      document.getElementById('staff-login-gate').classList.add('hidden');
+      document.getElementById('staff-workspace').classList.remove('hidden');
+      renderCurrentStaffChecklist();
+    }
+    function signOutStaff() {
+      currentStaff = null;
+      document.getElementById('staff-pin-input').value = '';
+      document.getElementById('msg').classList.add('hidden');
+      document.getElementById('duty-msg').classList.add('hidden');
+      document.getElementById('staff-workspace').classList.add('hidden');
+      document.getElementById('staff-login-gate').classList.remove('hidden');
+    }
+
     function unlock() {
       const pin = document.getElementById('pin-in').value.trim();
       if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) — Full Division Oversight'; }
@@ -309,32 +357,22 @@
     function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
     function getStatus(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late'; }
     function badgeHtml(st) { if (!st) return '<span class="badge b-pending">Pending</span>'; if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>'; if (st === 'Late') return '<span class="badge b-late">Late</span>'; return `<span class="badge b-leave">${st}</span>`; }
-    function verifyStaffPin(id) {
-      const stf = allStaff.find(s => s.id === id);
-      const entered = document.getElementById('staff-pin-input').value.trim();
-      if (!stf) return { ok: false, msg: 'Please select your name first.' };
-      if (!entered) return { ok: false, msg: 'Please enter your personal 4-digit Staff PIN.' };
-      if (entered !== stf.pin) return { ok: false, msg: 'Incorrect Staff PIN. Check with Senior Registrar or Registrar.' };
-      return { ok: true, stf };
-    }
-
-    function onStaffSelectChange() {
-      const id = document.getElementById('staff-select').value, stf = allStaff.find(s => s.id === id), box = document.getElementById('jd-checklist'), tag = document.getElementById('staff-unit-tag');
-      if (!stf) { box.innerHTML = '<p style="color:var(--muted);font-size:0.88rem;">Select your name on the left to view your official tasks.</p>'; tag.textContent = ''; return; }
-      tag.textContent = `${stf.role} • ${stf.unit}`;
-      const tasks = JD_TASKS[stf.role_key] || JD_TASKS.clerk, existingDuty = todayDuties.find(d => d.staff_id === id), doneList = existingDuty ? existingDuty.completed_tasks : [];
+    function renderCurrentStaffChecklist() {
+      if (!currentStaff) return;
+      const tasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk;
+      const existingDuty = todayDuties.find(d => d.staff_id === currentStaff.id);
+      const doneList = existingDuty ? existingDuty.completed_tasks : [];
       document.getElementById('case-notes').value = existingDuty?.case_notes || '';
-      box.innerHTML = tasks.map(t => `<label class="task-item"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t}</span></label>`).join('');
+      document.getElementById('jd-checklist').innerHTML = tasks.map(t => `<label class="task-item"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t}</span></label>`).join('');
       updateDutyCounter();
     }
     function updateDutyCounter() { document.getElementById('duty-counter').textContent = `${document.querySelectorAll('.jd-chk:checked').length} / ${document.querySelectorAll('.jd-chk').length} Done`; }
     async function saveDailyDuties() {
-      const id = document.getElementById('staff-select').value, dMsg = document.getElementById('duty-msg'), check = verifyStaffPin(id);
-      if (!check.ok) { dMsg.textContent = check.msg; dMsg.className = 'msg msg-err'; return; }
-      const chks = [...document.querySelectorAll('.jd-chk')], completed = chks.filter(c => c.checked).map(c => c.value), notes = document.getElementById('case-notes').value.trim();
-      const { error } = await db.from('daily_duties').upsert({ staff_id: id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
+      if (!currentStaff) return;
+      const dMsg = document.getElementById('duty-msg'), chks = [...document.querySelectorAll('.jd-chk')], completed = chks.filter(c => c.checked).map(c => c.value), notes = document.getElementById('case-notes').value.trim();
+      const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
       if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
-      else { dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for ${check.stf.full_name}!`; dMsg.className = 'msg msg-ok'; loadAll(); }
+      else { dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
     }
     async function loadAll() {
       const { data: sData, error } = await db.from('staff').select('*').eq('is_active', true).order('staff_id');
@@ -342,7 +380,7 @@
       allStaff = sData || [];
       const sel = document.getElementById('staff-select'), cur = sel.value;
       sel.innerHTML = '<option value="">-- Choose Your Name --</option>' + allStaff.map(s => `<option value="${s.id}">${s.staff_id} - ${s.full_name} (${s.role})</option>`).join('');
-      sel.value = cur;
+      if (cur) sel.value = cur;
       const { data: tAtt } = await db.from('attendance_logs').select('*').eq('log_date', todayStr());
       const { data: tDut } = await db.from('daily_duties').select('*').eq('log_date', todayStr());
       todayAtt = tAtt || []; todayDuties = tDut || [];
@@ -350,7 +388,7 @@
         const l = todayAtt.find(x => x.staff_id === s.id), d = todayDuties.find(x => x.staff_id === s.id), dTxt = d ? `${d.completed_tasks.length}/${d.total_tasks_available}` : '0';
         return `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b></td><td>${s.role}<br><span style="font-size:0.76rem;color:var(--muted);">${s.unit}</span></td><td style="font-family:monospace;">${fmtTime(l?.time_in)}</td><td style="font-family:monospace;">${fmtTime(l?.time_out)}</td><td>${badgeHtml(l?.status)}</td><td><b>${dTxt}</b></td></tr>`;
       }).join('');
-      if (cur) onStaffSelectChange();
+      if (currentStaff) renderCurrentStaffChecklist();
       if (adminRole) applyScopeAndRender();
     }
     async function applyScopeAndRender() {
@@ -378,19 +416,18 @@
       if (error) alert(error.message); else { alert('Staff PIN & Email updated!'); loadAll(); }
     }
     async function clockAction(type) {
-      const id = document.getElementById('staff-select').value, m = document.getElementById('msg'), check = verifyStaffPin(id);
-      if (!check.ok) { m.textContent = check.msg; m.className = 'msg msg-err'; return; }
-      const now = new Date(), stf = check.stf;
-      const { data: ex } = await db.from('attendance_logs').select('*').eq('staff_id', id).eq('log_date', todayStr()).maybeSingle();
+      if (!currentStaff) return;
+      const m = document.getElementById('msg'), now = new Date();
+      const { data: ex } = await db.from('attendance_logs').select('*').eq('staff_id', currentStaff.id).eq('log_date', todayStr()).maybeSingle();
       if (type === 'in') {
-        if (ex?.time_in) { m.textContent = `${stf.full_name} already clocked in at ${fmtTime(ex.time_in)}.`; m.className = 'msg msg-err'; return; }
+        if (ex?.time_in) { m.textContent = `${currentStaff.full_name} already clocked in at ${fmtTime(ex.time_in)}.`; m.className = 'msg msg-err'; return; }
         const st = getStatus(now);
-        await db.from('attendance_logs').upsert({ staff_id: id, log_date: todayStr(), time_in: now.toISOString(), status: st }, { onConflict: 'staff_id,log_date' });
-        m.textContent = `Checked in: ${stf.full_name} at ${fmtTime(now.toISOString())} (${st}).`; m.className = 'msg msg-ok';
+        await db.from('attendance_logs').upsert({ staff_id: currentStaff.id, log_date: todayStr(), time_in: now.toISOString(), status: st }, { onConflict: 'staff_id,log_date' });
+        m.textContent = `Checked in: ${currentStaff.full_name} at ${fmtTime(now.toISOString())} (${st}).`; m.className = 'msg msg-ok';
       } else {
-        if (!ex?.time_in) { m.textContent = `${stf.full_name} has not clocked in yet.`; m.className = 'msg msg-err'; return; }
+        if (!ex?.time_in) { m.textContent = `${currentStaff.full_name} has not clocked in yet.`; m.className = 'msg msg-err'; return; }
         await db.from('attendance_logs').update({ time_out: now.toISOString() }).eq('id', ex.id);
-        m.textContent = `Checked out: ${stf.full_name} at ${fmtTime(now.toISOString())}.`; m.className = 'msg msg-ok';
+        m.textContent = `Checked out: ${currentStaff.full_name} at ${fmtTime(now.toISOString())}.`; m.className = 'msg msg-ok';
       }
       loadAll();
     }
