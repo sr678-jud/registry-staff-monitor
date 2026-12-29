@@ -392,7 +392,16 @@
     function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
     function getStatus(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late'; }
     function badgeHtml(st) { if (!st) return '<span class="badge b-pending">Pending</span>'; if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>'; if (st === 'Late') return '<span class="badge b-late">Late</span>'; return `<span class="badge b-leave">${st}</span>`; }
-        function renderCurrentStaffChecklist() {
+            function fmtDutyItem(item) {
+      if (typeof item === 'string') return item + ' <span class="badge b-ontime" style="font-size:0.68rem;">Completed</span>';
+      const timeRange = (item.start || item.end) ? ` [${item.start || '--'} - ${item.end || '--'}]` : '';
+      const cls = item.status === 'Completed' ? 'b-ontime' : 'b-leave';
+      return `${item.task}<span style="color:var(--muted);font-family:monospace;font-size:0.74rem;">${timeRange}</span> <span class="badge ${cls}" style="font-size:0.68rem;">${item.status}</span>`;
+    }
+    function countCompleted(arr) {
+      return (arr || []).filter(x => typeof x === 'string' || x.status === 'Completed').length;
+    }
+    function renderCurrentStaffChecklist() {
       if (!currentStaff) return;
       const baseTasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk;
       const savedCustom = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
@@ -417,9 +426,9 @@
             <input type="checkbox" class="jd-chk" data-idx="${idx}" value="${obj.text.replace(/"/g,'&quot;')}" ${isChecked ? 'checked' : ''} onchange="updateDutyCounter()" />
             <span style="flex:1;">${obj.text}${badge}</span>
           </label>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-left:27px;font-size:0.8rem;">
-            <label style="color:var(--muted);">Start: <input type="time" id="st-time-${idx}" value="${stVal}" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label>
-            <label style="color:var(--muted);">End: <input type="time" id="en-time-${idx}" value="${enVal}" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-left:27px;font-size:0.8rem;">
+            <label style="color:var(--muted);">Start Time: <input type="time" id="st-time-${idx}" value="${stVal}" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label>
+            <label style="color:var(--muted);">End Time: <input type="time" id="en-time-${idx}" value="${enVal}" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label>
             <label style="color:var(--muted);">Status:
               <select id="st-stat-${idx}" onchange="updateDutyCounter()" style="width:auto;padding:4px 7px;font-size:0.8rem;font-weight:600;">
                 <option value="Completed" ${statusVal === 'Completed' ? 'selected' : ''}>Completed</option>
@@ -430,6 +439,17 @@
         </div>`;
       }).join('');
       updateDutyCounter();
+    }
+    async function addCustomTask() {
+      if (!currentStaff) return;
+      const inp = document.getElementById('new-custom-task'), val = inp.value.trim(); if (!val) return;
+      const existing = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
+      if (existing.includes(val)) { inp.value = ''; return alert('Already on your list.'); }
+      const updated = [...existing, val];
+      const { error } = await db.from('staff').update({ custom_tasks: updated }).eq('id', currentStaff.id);
+      if (error) return alert(error.message);
+      currentStaff.custom_tasks = updated; inp.value = ''; await recordAudit(currentStaff, 'CUSTOM_TASK', 'Added recurring task: ' + val);
+      renderCurrentStaffChecklist(); const added = [...document.querySelectorAll('.jd-chk')].find(b => b.value === val); if (added) { added.checked = true; updateDutyCounter(); }
     }
     function updateDutyCounter() {
       const chks = [...document.querySelectorAll('.jd-chk')];
@@ -563,7 +583,7 @@
       lastAuditRows = data || [];
       document.getElementById('audit-rows').innerHTML = lastAuditRows.map(r => `<tr style="${r.is_flagged ? 'background:#fef2f2;' : ''}"><td style="font-family:monospace;">${fmtTime(r.created_at)}</td><td><b>${r.staff_name}</b></td><td><span class="badge ${r.is_flagged ? 'b-late' : r.action_type.includes('CLOCK') ? 'b-ontime' : 'b-pending'}">${r.action_type}</span></td><td style="font-family:monospace;font-size:0.8rem;">${r.device_id}</td><td style="font-size:0.84rem;${r.is_flagged ? 'color:#991b1b;font-weight:700;' : ''}">${r.details || ''}</td></tr>`).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No activity logs recorded for this date yet.</td></tr>';
     }
-    function exportPeriodCSV() { const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %','Completed Tasks'], ...getSelectedReportRows().map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%', `"${(r.taskList || []).join('; ').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click(); }
+    function exportPeriodCSV() { const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %','Completed Tasks'], ...getSelectedReportRows().map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%', `"${((r.taskList || []).map(x => x.replace(/<[^>]+>/g, '')).join('; ').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click(); }
     function exportReviewCSV() { const rows = [['Name','Unit','Role','90d Punctuality','90d Duty Score','Overall Score','HR Recommendation'], ...lastReviewRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.punctPct + '%', r.dutyPct + '%', r.overall + '%', `"${r.rec}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_3Month_Retention_Review_${todayStr()}.csv`; a.click(); }
     function exportAuditCSV() { const d = document.getElementById('audit-date-pick').value || todayStr(), rows = [['Date','Time','Staff Name','Action','Device ID','Flagged','Details'], ...lastAuditRows.map(r => [r.log_date, fmtTime(r.created_at), `"${r.staff_name}"`, r.action_type, r.device_id, r.is_flagged ? 'YES' : 'NO', `"${(r.details || '').replace(/"/g,'""')}"`])]; const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(x => x.join(',')).join('\n')); a.download = `Court_Audit_Logs_${d}.csv`; a.click(); }
     document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
@@ -572,6 +592,7 @@
   </script>
 </body>
 </html>
+
 
 
 
