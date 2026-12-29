@@ -618,7 +618,7 @@
       hiddenEls.forEach(x => x.style.display = 'none');
       const banner = document.createElement('div');
       banner.style.cssText = 'background:#0b1f3a;color:#fff;padding:14px 18px;border-bottom:4px solid #d4af37;border-radius:8px;margin-bottom:14px;display:flex;align-items:center;gap:14px;';
-      banner.innerHTML = '<img src="logo.png" style="width:52px;height:52px;background:#fff;border-radius:50%;padding:3px;border:2px solid #d4af37;" onerror="this.style.display=\'none\'" /><div><div style="font-size:16px;font-weight:700;">Court of Appeal and High Court Monitoring System</div><div style="font-size:11px;color:#fde047;">Judiciary of the Republic of Kiribati &bull; Official Attendance &amp; Duty Report (' + todayStr() + ')</div></div>';
+      banner.innerHTML = '<img src="logo.png" style="width:52px;height:52px;background:#fff;border-radius:50%;padding:3px;border:2px solid #d4af37;" onerror="this.style.display='none'" /><div><div style="font-size:16px;font-weight:700;">Court of Appeal and High Court Monitoring System</div><div style="font-size:11px;color:#fde047;">Judiciary of the Republic of Kiribati &bull; Official Attendance &amp; Duty Report (' + todayStr() + ')</div></div>';
       el.prepend(banner);
       html2pdf().from(el).set({
         margin: 0.35,
@@ -652,6 +652,7 @@
   </script>
 </body>
 </html>
+
 
 
 
