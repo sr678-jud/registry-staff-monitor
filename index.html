@@ -455,6 +455,7 @@
     }
     
     
+    
     async function runPeriodReport() {
       const period = document.getElementById('rep-period').value, targetId = document.getElementById('rep-staff').value, endDate = document.getElementById('date-pick').value || todayStr(), startDate = period === 'daily' ? endDate : period === 'weekly' ? daysAgoStr(6) : daysAgoStr(29);
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', startDate).lte('log_date', endDate);
@@ -476,17 +477,8 @@
       const el = document.getElementById('view-reports');
       const hiddenEls = el.querySelectorAll('.no-print, .print-skip, .filter-bar');
       hiddenEls.forEach(x => x.style.display = 'none');
-      const opt = {
-        margin: 0.4,
-        filename: `Court_Attendance_Report_${todayStr()}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true },
-        jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
-      };
-      html2pdf().set(opt).from(el).save().then(() => {
-        hiddenEls.forEach(x => x.style.display = '');
-      });
-    }`; window.print(); document.title = prev; }
+      html2pdf().set({ margin: 0.4, filename: `Court_Attendance_Report_${todayStr()}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } }).from(el).save().then(() => hiddenEls.forEach(x => x.style.display = ''));
+    }
     async function runThreeMonthReview() {
       const start90 = daysAgoStr(90), end90 = todayStr();
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', start90).lte('log_date', end90);
@@ -509,5 +501,3 @@
   </script>
 </body>
 </html>
-
-
