@@ -73,6 +73,7 @@
     main { margin: 10px auto !important; max-width: 100% !important; }
   }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body>
   <script>
@@ -471,7 +472,21 @@
     function toggleAllRepChks(master) { document.querySelectorAll('.rep-row-chk').forEach(c => { c.checked = master.checked; }); syncRepPrintRows(); }
     function syncRepPrintRows() { document.querySelectorAll('.rep-row-chk').forEach(c => { const tr = document.getElementById('rep-tr-' + c.dataset.id); if (tr) tr.classList.toggle('print-skip', !c.checked); }); }
     function getSelectedReportRows() { return lastReportRows.filter(r => { const c = document.querySelector('.rep-row-chk[data-id="' + r.id + '"]'); return !c || c.checked; }); }
-    function exportPeriodPDF() { const prev = document.title; document.title = `Court_Attendance_Report_${todayStr()}`; window.print(); document.title = prev; }
+    function exportPeriodPDF() {
+      const el = document.getElementById('view-reports');
+      const hiddenEls = el.querySelectorAll('.no-print, .print-skip, .filter-bar');
+      hiddenEls.forEach(x => x.style.display = 'none');
+      const opt = {
+        margin: 0.4,
+        filename: `Court_Attendance_Report_${todayStr()}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+      };
+      html2pdf().set(opt).from(el).save().then(() => {
+        hiddenEls.forEach(x => x.style.display = '');
+      });
+    }`; window.print(); document.title = prev; }
     async function runThreeMonthReview() {
       const start90 = daysAgoStr(90), end90 = todayStr();
       const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', start90).lte('log_date', end90);
@@ -494,3 +509,4 @@
   </script>
 </body>
 </html>
+
