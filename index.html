@@ -167,7 +167,7 @@
           <button id="sub-daily" class="sub-btn active" onclick="showSubTab('daily')">Daily Attendance &amp; Override</button>
           <button id="sub-reports" class="sub-btn" onclick="showSubTab('reports')">Daily / Weekly / Monthly Reports</button>
           <button id="sub-review" class="sub-btn" onclick="showSubTab('review')">3-Month Retention Review</button>
-          <button id="sub-directory" class="sub-btn" onclick="showSubTab('directory')">Staff PINs &amp; Emails</button>
+          <button id="sub-directory" class="sub-btn" onclick="showSubTab('directory')">Staff PINs &amp; Emails</button><button id="sub-audit" class="sub-btn" onclick="showSubTab('audit')">Audit &amp; Security Logs</button>
         </div>
 
         <div id="view-daily" class="card">
@@ -217,7 +217,7 @@
           </div>
         </div>
 
-        <div id="view-directory" class="card hidden">
+        <div id="view-audit" class="card hidden"><div class="toolbar"><div><h3>System Audit &amp; Anti-Buddy-Punching Logs</h3><p class="subtext" style="margin:0;">Tracks every sign-in, clock-in/out, duty update, failed PIN, and shared-device alerts.</p></div><div class="filter-bar"><input id="audit-date-pick" type="date" onchange="loadAuditLogs()" /><button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportAuditCSV()">Export Logs CSV</button></div></div><div style="overflow-x:auto;"><table><thead><tr><th>Time (Tarawa)</th><th>Staff Member</th><th>Action</th><th>Device ID</th><th>Details &amp; Security Alerts</th></tr></thead><tbody id="audit-rows"></tbody></table></div></div><div id="view-directory" class="card hidden">
           <div class="toolbar">
             <div><h3>Staff PINs &amp; Official Email Directory</h3><p class="subtext" style="margin:0;">Edit personal 4-digit PINs or add official email addresses anytime.</p></div>
           </div>
@@ -306,6 +306,55 @@
     document.getElementById('date-pick').value = todayStr();
     ['today-lbl','today-lbl-1','today-lbl-2'].forEach(id => document.getElementById(id).textContent = todayStr());
 
+        const DEVICE_ID = (() => {
+      let id = localStorage.getItem('hc_device_id');
+      if (!id) { id = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase(); localStorage.setItem('hc_device_id', id); }
+      return id;
+    })();
+    document.getElementById('audit-date-pick').value = todayStr();
+
+    async function recordAudit(staffObj, actionType, details, forceFlag = false) {
+      let flagged = forceFlag;
+      let finalDetails = details;
+      if (actionType === 'CLOCK_IN' || actionType === 'SIGN_IN') {
+        const { data: sameDev } = await db.from('audit_logs')
+          .select('staff_name, action_type')
+          .eq('log_date', todayStr())
+          .eq('device_id', DEVICE_ID)
+          .neq('staff_name', staffObj.full_name)
+          .in('action_type', ['CLOCK_IN', 'SIGN_IN']);
+        if (sameDev && sameDev.length > 0) {
+          flagged = true;
+          const prevNames = [...new Set(sameDev.map(x => x.staff_name))].join(', ');
+          finalDetails += ` ⚠️ SHARED DEVICE ALERT: Device ${DEVICE_ID} was also used today by ${prevNames}!`;
+        }
+      }
+      await db.from('audit_logs').insert([{
+        log_date: todayStr(),
+        staff_id: staffObj.id || null,
+        staff_name: staffObj.full_name || 'Unknown',
+        action_type: actionType,
+        details: finalDetails,
+        device_id: DEVICE_ID,
+        is_flagged: flagged
+      }]);
+    }
+    let lastAuditRows = [];
+    async function loadAuditLogs() {
+      const d = document.getElementById('audit-date-pick').value || todayStr();
+      const { data } = await db.from('audit_logs').select('*').eq('log_date', d).order('created_at', { ascending: false });
+      lastAuditRows = data || [];
+      document.getElementById('audit-rows').innerHTML = lastAuditRows.map(r => {
+        const rowStyle = r.is_flagged ? 'background:#fef2f2;' : '';
+        const badgeCls = r.is_flagged ? 'b-late' : r.action_type.includes('CLOCK') ? 'b-ontime' : 'b-pending';
+        return `<tr style="${rowStyle}"><td style="font-family:monospace;">${fmtTime(r.created_at)}</td><td><b>${r.staff_name}</b></td><td><span class="badge ${badgeCls}">${r.action_type}</span></td><td style="font-family:monospace;font-size:0.8rem;">${r.device_id}</td><td style="font-size:0.84rem;${r.is_flagged ? 'color:#991b1b;font-weight:700;' : ''}">${r.details || ''}</td></tr>`;
+      }).join('') || '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No activity logs recorded for this date yet.</td></tr>';
+    }
+    function exportAuditCSV() {
+      const d = document.getElementById('audit-date-pick').value || todayStr();
+      const rows = [['Date','Time','Staff Name','Action','Device ID','Flagged','Details'], ...lastAuditRows.map(r => [r.log_date, fmtTime(r.created_at), `"${r.staff_name}"`, r.action_type, r.device_id, r.is_flagged ? 'YES' : 'NO', `"${(r.details || '').replace(/"/g,'""')}"`])];
+      const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(x => x.join(',')).join('\n')); a.download = `Court_Audit_Logs_${d}.csv`; a.click();
+    }
     function showMainTab(t) {
       document.getElementById('tab-kiosk').classList.toggle('hidden', t !== 'kiosk');
       document.getElementById('tab-admin').classList.toggle('hidden', t !== 'admin');
@@ -313,13 +362,13 @@
       document.getElementById('btn-admin').classList.toggle('active', t === 'admin');
     }
     function showSubTab(s) {
-      ['daily','reports','review','directory'].forEach(x => {
+      ['daily','reports','review','directory','audit'].forEach(x => {
         document.getElementById('view-' + x).classList.toggle('hidden', x !== s);
         document.getElementById('sub-' + x).classList.toggle('active', x === s);
       });
       if (s === 'reports') runPeriodReport();
       if (s === 'review') runThreeMonthReview();
-      if (s === 'directory') renderDirectory();
+      if (s === 'directory') renderDirectory(); if (s === 'audit') loadAuditLogs();
     }
     function signInStaff() {
       const id = document.getElementById('staff-select').value;
@@ -327,9 +376,9 @@
       const lMsg = document.getElementById('login-msg');
       const stf = allStaff.find(s => s.id === id);
       if (!stf) { lMsg.textContent = 'Please select your name from the dropdown.'; lMsg.className = 'msg msg-err'; return; }
-      if (pin !== stf.pin) { lMsg.textContent = 'Incorrect 4-digit code. Please try again.'; lMsg.className = 'msg msg-err'; return; }
+      if (pin !== stf.pin) { await recordAudit(stf, 'FAILED_PIN', 'Entered wrong 4-digit PIN on sign-in gate', true); lMsg.textContent = 'Incorrect 4-digit code. Please try again.'; lMsg.className = 'msg msg-err'; return; }
       lMsg.classList.add('hidden');
-      currentStaff = stf;
+      currentStaff = stf; await recordAudit(stf, 'SIGN_IN', 'Signed into Staff Portal');
       document.getElementById('welcome-staff-title').textContent = `Welcome, ${stf.full_name}`;
       document.getElementById('welcome-staff-sub').textContent = `${stf.role} • ${stf.unit} (${stf.staff_id})`;
       document.getElementById('staff-login-gate').classList.add('hidden');
@@ -391,7 +440,7 @@
       const dMsg = document.getElementById('duty-msg'), chks = [...document.querySelectorAll('.jd-chk')], completed = chks.filter(c => c.checked).map(c => c.value), notes = document.getElementById('case-notes').value.trim();
       const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
       if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
-      else { dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
+      else { await recordAudit(currentStaff, 'DUTIES_SAVED', 'Saved ' + completed.length + '/' + chks.length + ' duties' + (notes ? ' | Notes: ' + notes : '')); dMsg.textContent = `Saved  of  official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
     }
     async function loadAll() {
       const { data: sData, error } = await db.from('staff').select('*').eq('is_active', true).order('staff_id');
@@ -442,11 +491,11 @@
         if (ex?.time_in) { m.textContent = `${currentStaff.full_name} already clocked in at ${fmtTime(ex.time_in)}.`; m.className = 'msg msg-err'; return; }
         const st = getStatus(now);
         await db.from('attendance_logs').upsert({ staff_id: currentStaff.id, log_date: todayStr(), time_in: now.toISOString(), status: st }, { onConflict: 'staff_id,log_date' });
-        m.textContent = `Checked in: ${currentStaff.full_name} at ${fmtTime(now.toISOString())} (${st}).`; m.className = 'msg msg-ok';
+        await recordAudit(currentStaff, 'CLOCK_IN', 'Clocked In (' + st + ')', st === 'Late'); m.textContent = `Checked in:  at  ().`; m.className = 'msg msg-ok';
       } else {
         if (!ex?.time_in) { m.textContent = `${currentStaff.full_name} has not clocked in yet.`; m.className = 'msg msg-err'; return; }
         await db.from('attendance_logs').update({ time_out: now.toISOString() }).eq('id', ex.id);
-        m.textContent = `Checked out: ${currentStaff.full_name} at ${fmtTime(now.toISOString())}.`; m.className = 'msg msg-ok';
+        await recordAudit(currentStaff, 'CLOCK_OUT', 'Clocked Out'); m.textContent = `Checked out:  at .`; m.className = 'msg msg-ok';
       }
       loadAll();
     }
@@ -500,5 +549,8 @@
   </script>
 </body>
 </html>
+
+
+
 
 
