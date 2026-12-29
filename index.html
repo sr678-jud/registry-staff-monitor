@@ -84,6 +84,20 @@
     body::before { opacity: 0.08 !important; }
   }
 </style>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+    .no-print, .print-skip, .nav-tabs, .sub-tabs, .filter-bar, .btn, .mini-btn, #pin-box, #tab-kiosk { display: none !important; }
+    header { background: #0b1f3a !important; background-color: #0b1f3a !important; color: #ffffff !important; border-bottom: 4px solid #d4af37 !important; }
+    th { background: #0b1f3a !important; background-color: #0b1f3a !important; color: #ffffff !important; }
+    tr:nth-child(even) td { background-color: #f1f5f9 !important; }
+    .b-ontime { background-color: #d1fae5 !important; color: #065f46 !important; }
+    .b-late { background-color: #fee2e2 !important; color: #991b1b !important; }
+    .b-leave { background-color: #fef3c7 !important; color: #92400e !important; }
+    body::before { opacity: 0.08 !important; }
+  }
+</style>
 </head>
 <body>
   <script>
@@ -523,5 +537,6 @@
   </script>
 </body>
 </html>
+
 
 
