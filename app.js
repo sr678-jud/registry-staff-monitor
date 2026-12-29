@@ -1,4 +1,4 @@
-ï»¿const JD_TASKS = {
+const JD_TASKS = {
   senior_registrar: [
     "Provide clear structure and operational plans for the Judicial Operations Support Unit",
     "Supervise daily attendance of High Court Division staff",
@@ -53,7 +53,8 @@
     "Draft Court Orders / High Court Circuit report (within 3 days) & reply to official emails"
   ],
   interpreter: [
-    "Transcribe High Court / Court of Appeal audio recordings",`n    "Translate High Court / Court of Appeal documents",
+    "Transcribe High Court / Court of Appeal audio recordings",
+    "Translate High Court / Court of Appeal documents",
     "Translate adoption, divorce, TOJ, and other documents approved by DCR",
     "Interpret during High Court sessions",
     "Interpret during Magistrates' Court sessions upon DCR/Registrar approval",
@@ -126,16 +127,16 @@ async function signInStaff() {
   if (pin !== stf.pin) { await recordAudit(stf, 'FAILED_PIN', 'Entered wrong 4-digit PIN', true); lMsg.textContent = 'Incorrect 4-digit code. Please try again.'; lMsg.className = 'msg msg-err'; return; }
   lMsg.classList.add('hidden'); currentStaff = stf; await recordAudit(stf, 'SIGN_IN', 'Signed into Staff Portal');
   document.getElementById('welcome-staff-title').textContent = 'Welcome, ' + stf.full_name;
-  document.getElementById('welcome-staff-sub').textContent = stf.role + ' â€¢ ' + stf.unit + ' (' + stf.staff_id + ')';
+  document.getElementById('welcome-staff-sub').textContent = stf.role + ' • ' + stf.unit + ' (' + stf.staff_id + ')';
   document.getElementById('staff-login-gate').classList.add('hidden'); document.getElementById('staff-workspace').classList.remove('hidden');
   renderCurrentStaffChecklist();
 }
 function signOutStaff() { currentStaff = null; document.getElementById('staff-pin-input').value = ''; document.getElementById('msg').classList.add('hidden'); document.getElementById('duty-msg').classList.add('hidden'); document.getElementById('panel-dut').classList.add('hidden'); document.getElementById('staff-workspace').classList.add('hidden'); document.getElementById('staff-login-gate').classList.remove('hidden'); }
 function unlock() {
   const pin = document.getElementById('pin-in').value.trim();
-  if (pin === HOD_PIN) { adminRole = 'DCR'; document.getElementById('role-banner').textContent = 'Access: Deputy Chief Registrar â€” Full Division Oversight (Read-Only)'; }
-  else if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) â€” Full Division Oversight'; }
-  else if (pin === REGISTRAR_PIN) { adminRole = 'REGISTRAR'; document.getElementById('role-banner').textContent = 'Access: Registrar (Mark Andrew) â€” Case Management Unit Supervision'; }
+  if (pin === HOD_PIN) { adminRole = 'DCR'; document.getElementById('role-banner').textContent = 'Access: Deputy Chief Registrar — Full Division Oversight (Read-Only)'; }
+  else if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) — Full Division Oversight'; }
+  else if (pin === REGISTRAR_PIN) { adminRole = 'REGISTRAR'; document.getElementById('role-banner').textContent = 'Access: Registrar (Mark Andrew) — Case Management Unit Supervision'; }
   else return alert('Incorrect PIN for Deputy Chief Registrar, Senior Registrar, or Registrar');
   document.getElementById('pin-box').classList.add('hidden'); document.getElementById('admin-box').classList.remove('hidden');
   document.getElementById('sub-directory').classList.toggle('hidden', adminRole === 'DCR');
@@ -165,7 +166,7 @@ function calcInterpreterKpi(transUrl = '', audioUrl = '') {
     if (audio === 'under1') { tPct = days <= 2 ? 100 : days === 3 ? 50 : 0; tStat = days <= 2 ? 'Completed' : 'To Be Continued'; }
     else if (audio === '1to3') { tPct = days <= 3 ? 100 : days === 4 ? 50 : 0; tStat = days <= 3 ? 'Completed' : 'To Be Continued'; }
     const tcCase = (document.getElementById('ik-transc-case')?.value || '').trim(); const tcTag = tcCase ? ' [Case: ' + tcCase + ']' : ''; const durNote = detectedAudioMins > 0 ? detectedAudioMins + ' mins detected' : (audio === 'under1' ? '<1hr audio' : '1-3hr audio');
-    items.push({ task: 'Transcription' + tcTag + ' (' + durNote + ' in ' + days + ' day(s) â€” ' + tPct + '% KPI)', start: '', end: '', status: tStat, fileUrl: audioUrl, fileLabel: 'Listen Audio' });
+    items.push({ task: 'Transcription' + tcTag + ' (' + durNote + ' in ' + days + ' day(s) — ' + tPct + '% KPI)', start: '', end: '', status: tStat, fileUrl: audioUrl, fileLabel: 'Listen Audio' });
     pts += tPct; maxPts += 100;
   }
   if (toj > 0) { items.push({ task: 'Drafted ' + toj + ' Transfer of Jurisdiction (TOJ) Order(s)', start: '', end: '', status: 'Completed' }); pts += 100; maxPts += 100; }
@@ -250,11 +251,11 @@ async function applyScopeAndRender() {
     const taskItemsHtml = (d && d.completed_tasks && d.completed_tasks.length) ? '<ul style="margin:4px 0 0 16px;padding:0;font-size:0.78rem;color:#334155;">' + d.completed_tasks.map(t => '<li style="margin-bottom:2px;">' + fmtDutyItem(t) + '</li>').join('') + '</ul>' : '';
     const dutSummary = d ? '<strong>' + countCompleted(d.completed_tasks) + '/' + (d.completed_tasks || []).length + ' tasks</strong>' + taskItemsHtml + (d.case_notes ? '<div style="font-size:0.75rem;color:var(--royal);margin-top:4px;font-weight:600;">Note: ' + d.case_notes + '</div>' : '') : '<span style="color:var(--muted);">None logged</span>';
     const actBtns = adminRole === 'DCR' ? '<span style="color:var(--muted);font-size:0.78rem;">View Only</span>' : '<button onclick="setSt(\'' + s.id + '\',\'On Time\')" class="mini-btn b-ontime">On Time</button><button onclick="setSt(\'' + s.id + '\',\'Late\')" class="mini-btn b-late">Late</button><button onclick="setSt(\'' + s.id + '\',\'On Leave\')" class="mini-btn b-leave">Leave</button><button onclick="setSt(\'' + s.id + '\',\'Absent\')" class="mini-btn b-pending">Absent</button>';
-    return '<tr><td style="font-family:monospace;">' + s.staff_id + '</td><td><strong>' + s.full_name + '</strong><br><span style="font-size:0.76rem;color:var(--muted);">' + s.role + ' â€¢ ' + s.unit + '</span></td><td style="font-size:0.8rem;font-family:monospace;">In: ' + fmtTime(l?.time_in) + '<br>Out: ' + fmtTime(l?.time_out) + '</td><td>' + badgeHtml(l?.status) + '</td><td>' + dutSummary + '</td><td>' + actBtns + '</td></tr>';
+    return '<tr><td style="font-family:monospace;">' + s.staff_id + '</td><td><strong>' + s.full_name + '</strong><br><span style="font-size:0.76rem;color:var(--muted);">' + s.role + ' • ' + s.unit + '</span></td><td style="font-size:0.8rem;font-family:monospace;">In: ' + fmtTime(l?.time_in) + '<br>Out: ' + fmtTime(l?.time_out) + '</td><td>' + badgeHtml(l?.status) + '</td><td>' + dutSummary + '</td><td>' + actBtns + '</td></tr>';
   }).join('');
   renderDirectory();
 }
-function renderDirectory() { document.getElementById('dir-rows').innerHTML = visibleStaff.map(s => '<tr><td style="font-family:monospace;">' + s.staff_id + '</td><td><strong>' + s.full_name + '</strong><br><span style="font-size:0.76rem;color:var(--muted);">' + s.role + ' â€¢ ' + s.unit + '</span></td><td><input id="pin-edit-' + s.id + '" value="' + (s.pin || '') + '" maxlength="6" style="width:90px;font-family:monospace;font-weight:700;" /></td><td><input id="email-edit-' + s.id + '" value="' + (s.email || '') + '" placeholder="name@judiciary.gov.ki" style="width:220px;" /></td><td><button onclick="saveStaffAccess(\'' + s.id + '\')" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;">Save</button></td></tr>').join(''); }
+function renderDirectory() { document.getElementById('dir-rows').innerHTML = visibleStaff.map(s => '<tr><td style="font-family:monospace;">' + s.staff_id + '</td><td><strong>' + s.full_name + '</strong><br><span style="font-size:0.76rem;color:var(--muted);">' + s.role + ' • ' + s.unit + '</span></td><td><input id="pin-edit-' + s.id + '" value="' + (s.pin || '') + '" maxlength="6" style="width:90px;font-family:monospace;font-weight:700;" /></td><td><input id="email-edit-' + s.id + '" value="' + (s.email || '') + '" placeholder="name@judiciary.gov.ki" style="width:220px;" /></td><td><button onclick="saveStaffAccess(\'' + s.id + '\')" class="btn btn-primary" style="padding:6px 12px;font-size:0.78rem;">Save</button></td></tr>').join(''); }
 async function saveStaffAccess(id) { const newPin = document.getElementById('pin-edit-' + id).value.trim(), newEmail = document.getElementById('email-edit-' + id).value.trim(); if (!newPin) return alert('PIN cannot be empty.'); const { error } = await db.from('staff').update({ pin: newPin, email: newEmail }).eq('id', id); if (error) alert(error.message); else { alert('Updated!'); loadAll(); } }
 async function clockAction(type) {
   if (!currentStaff) return;
@@ -306,7 +307,7 @@ async function runThreeMonthReview() {
   const start90 = daysAgoStr(90), end90 = todayStr();
   const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', start90).lte('log_date', end90);
   const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', start90).lte('log_date', end90);
-  lastReviewRows = visibleStaff.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, abs = sAtt.filter(a => a.status === 'Absent').length, totalAttDays = onT + lt + abs, punctPct = totalAttDays > 0 ? Math.round((onT / totalAttDays) * 100) : 0, tDone = sDut.reduce((sum, x) => sum + countCompleted(x.completed_tasks), 0), tPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), dutyPct = tPoss > 0 ? Math.round((tDone / tPoss) * 100) : 0, overall = Math.round((punctPct * 0.5) + (dutyPct * 0.5)); let rec = 'Retain â€” Strong Performer', cls = 'b-ontime'; if (totalAttDays === 0 && tPoss === 0) { rec = 'Insufficient 90d Data'; cls = 'b-pending'; } else if (overall < 50) { rec = 'Consider Termination / Formal Warning'; cls = 'b-late'; } else if (overall < 75) { rec = 'Probation Review / Counselling Needed'; cls = 'b-leave'; } return { name: s.full_name, unit: s.unit, role: s.role, punctPct, dutyPct, overall, rec, cls }; });
+  lastReviewRows = visibleStaff.map(s => { const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id), onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, abs = sAtt.filter(a => a.status === 'Absent').length, totalAttDays = onT + lt + abs, punctPct = totalAttDays > 0 ? Math.round((onT / totalAttDays) * 100) : 0, tDone = sDut.reduce((sum, x) => sum + countCompleted(x.completed_tasks), 0), tPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0), dutyPct = tPoss > 0 ? Math.round((tDone / tPoss) * 100) : 0, overall = Math.round((punctPct * 0.5) + (dutyPct * 0.5)); let rec = 'Retain — Strong Performer', cls = 'b-ontime'; if (totalAttDays === 0 && tPoss === 0) { rec = 'Insufficient 90d Data'; cls = 'b-pending'; } else if (overall < 50) { rec = 'Consider Termination / Formal Warning'; cls = 'b-late'; } else if (overall < 75) { rec = 'Probation Review / Counselling Needed'; cls = 'b-leave'; } return { name: s.full_name, unit: s.unit, role: s.role, punctPct, dutyPct, overall, rec, cls }; });
   document.getElementById('review-rows').innerHTML = lastReviewRows.map(r => '<tr><td><strong>' + r.name + '</strong></td><td>' + r.role + '<br><span style="font-size:0.75rem;color:var(--muted);">' + r.unit + '</span></td><td><strong>' + r.punctPct + '%</strong></td><td><strong>' + r.dutyPct + '%</strong></td><td style="font-size:1rem;font-weight:800;">' + r.overall + '%</td><td><span class="badge ' + r.cls + '">' + r.rec + '</span></td></tr>').join('');
 }
 async function loadAuditLogs() {
