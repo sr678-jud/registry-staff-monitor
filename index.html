@@ -516,21 +516,21 @@
       const doneCount = chks.filter(c => c.checked && document.getElementById('st-stat-' + c.dataset.idx)?.value === 'Completed').length;
       document.getElementById('duty-counter').textContent = `${doneCount} / ${chks.length} Completed`;
     }
-    async function saveDailyDuties() {
+        async function saveDailyDuties() {
       if (!currentStaff) return;
       const dMsg = document.getElementById('duty-msg'), chks = [...document.querySelectorAll('.jd-chk')];
       const entries = chks.filter(c => c.checked).map(c => {
         const i = c.dataset.idx;
-        return {
-          task: c.value,
-          start: document.getElementById('st-time-' + i).value || '',
-          end: document.getElementById('en-time-' + i).value || '',
-          status: document.getElementById('st-stat-' + i).value || 'Completed'
-        };
+        return { task: c.value, start: document.getElementById('st-time-' + i).value || '', end: document.getElementById('en-time-' + i).value || '', status: document.getElementById('st-stat-' + i).value || 'Completed' };
       });
+      dMsg.textContent = 'Saving duties & uploading any attachments...'; dMsg.className = 'msg msg-ok';
+      const tUrl = await uploadInterpreterFile('ik-trans-file', 'translation');
+      const aUrl = await uploadInterpreterFile('ik-audio-file', 'audio');
+      const ikSave = calcInterpreterKpi(tUrl, aUrl);
+      if (ikSave && ikSave.items.length) entries.push(...ikSave.items);
       const completedOnly = entries.filter(x => x.status === 'Completed').length;
       const notes = document.getElementById('case-notes').value.trim();
-      const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: entries, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
+      const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: entries, total_tasks_available: Math.max(entries.length, 1), case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
       if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
       else { await recordAudit(currentStaff, 'DUTIES_SAVED', `Logged ${entries.length} duties (${completedOnly} Completed)` + (notes ? ` | Notes: ${notes}` : '')); dMsg.textContent = `Saved ${entries.length} duties (${completedOnly} Completed, ${entries.length - completedOnly} To Be Continued)!`; dMsg.className = 'msg msg-ok'; loadAll(); }
     }
@@ -652,6 +652,7 @@
   </script>
 </body>
 </html>
+
 
 
 
