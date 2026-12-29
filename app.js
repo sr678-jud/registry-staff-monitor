@@ -179,6 +179,22 @@ function unlock() {
 function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
 function getStatus(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late'; }
 function badgeHtml(st) { if (!st) return '<span class="badge b-pending">Pending</span>'; if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>'; if (st === 'Late') return '<span class="badge b-late">Late</span>'; return '<span class="badge b-leave">' + st + '</span>'; }
+function isEarlyOut(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 17 || (h === 17 && m < 15)); }
+function outNoteHtml(log, dateStr) {
+  if (!log || !log.time_in) return '';
+  if (!log.time_out) {
+    const nowP = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date());
+    const nh = +nowP.find(x => x.type === 'hour').value, nm = +nowP.find(x => x.type === 'minute').value;
+    if (dateStr < todayStr() || (dateStr === todayStr() && (nh > 17 || (nh === 17 && nm >= 15)))) {
+      return ' <span class="badge b-leave" style="font-size:0.68rem;">No Clock-Out</span>';
+    }
+    return '';
+  }
+  if (isEarlyOut(new Date(log.time_out))) {
+    return ' <span class="badge b-late" style="font-size:0.68rem;">Early Out</span>';
+  }
+  return '';
+}
 async function collectInterpreterEntries(uploadFiles = false) {
   const box = document.getElementById('interp-kpi-box');
   if (!box || box.classList.contains('hidden')) return [];
@@ -333,7 +349,7 @@ async function clockAction(type) {
   } else {
     if (!ex?.time_in) { m.textContent = currentStaff.full_name + ' has not clocked in yet.'; m.className = 'msg msg-err'; return; }
     await db.from('attendance_logs').update({ time_out: now.toISOString() }).eq('id', ex.id);
-    await recordAudit(currentStaff, 'CLOCK_OUT', 'Clocked Out'); m.textContent = 'Checked out: ' + currentStaff.full_name + ' at ' + fmtTime(now.toISOString()) + '.'; m.className = 'msg msg-ok';
+    const early = isEarlyOut(now); await recordAudit(currentStaff, 'CLOCK_OUT', early ? 'Clocked Out Early (before 5:15 PM)' : 'Clocked Out', early); m.textContent = 'Checked out: ' + currentStaff.full_name + ' at ' + fmtTime(now.toISOString()) + (early ? ' (Early Out - before 5:15 PM).' : '.'); m.className = early ? 'msg msg-err' : 'msg msg-ok';
   }
   loadAll();
 }
