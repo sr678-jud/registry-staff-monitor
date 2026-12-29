@@ -396,7 +396,7 @@
       const { data: aDut } = await db.from('daily_duties').select('*').eq('log_date', dPick);
       document.getElementById('admin-rows').innerHTML = visibleStaff.map(s => {
         const l = (aAtt || []).find(x => x.staff_id === s.id), d = (aDut || []).find(x => x.staff_id === s.id);
-        const dutSummary = d ? `<b>${d.completed_tasks.length}/${d.total_tasks_available} tasks</b>${d.case_notes ? '<br><span style="font-size:0.75rem;color:var(--muted);">Note: ' + d.case_notes + '</span>' : ''}` : 'None logged';
+        const taskItemsHtml = (d && d.completed_tasks && d.completed_tasks.length) ? '<ul style="margin:4px 0 0 16px;padding:0;font-size:0.78rem;color:#334155;">' + d.completed_tasks.map(t => '<li style="margin-bottom:2px;">' + t + '</li>').join('') + '</ul>' : ''; const dutSummary = d ? `<b>/ tasks</b>` : '<span style="color:var(--muted);">None logged</span>';
         return `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b><br><span style="font-size:0.76rem;color:var(--muted);">${s.role} • ${s.unit}</span></td><td style="font-size:0.8rem;font-family:monospace;">In: ${fmtTime(l?.time_in)}<br>Out: ${fmtTime(l?.time_out)}</td><td>${badgeHtml(l?.status)}</td><td>${dutSummary}</td><td><button onclick="setSt('${s.id}','On Time')" class="mini-btn b-ontime">On Time</button><button onclick="setSt('${s.id}','Late')" class="mini-btn b-late">Late</button><button onclick="setSt('${s.id}','On Leave')" class="mini-btn b-leave">Leave</button><button onclick="setSt('${s.id}','Absent')" class="mini-btn b-pending">Absent</button></td></tr>`;
       }).join('');
       renderDirectory();
@@ -451,3 +451,4 @@
   </script>
 </body>
 </html>
+
