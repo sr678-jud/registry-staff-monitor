@@ -116,15 +116,10 @@ function addInterpRow(type) {
   div.style.cssText = 'border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:8px;position:relative;';
   const timeHtml = '<div style="display:flex;gap:8px;margin-bottom:6px;"><div style="flex:1;"><label style="font-size:0.74rem;color:var(--muted);display:block;">Start Time:</label><input type="time" class="ik-start" onchange="updateDutyCounter()" style="width:100%;padding:5px;font-size:0.8rem;" /></div><div style="flex:1;"><label style="font-size:0.74rem;color:var(--muted);display:block;">End Time:</label><input type="time" class="ik-end" onchange="updateDutyCounter()" style="width:100%;padding:5px;font-size:0.8rem;" /></div></div>';
   const rmBtn = list.children.length > 0 ? '<div style="text-align:right;margin-bottom:4px;"><button type="button" class="mini-btn b-late" onclick="this.closest(\'.ik-row\').remove();updateDutyCounter()">Remove</button></div>' : '';
-  if (type === 'court') {
-    div.innerHTML = rmBtn + timeHtml;
-  } else if (type === 'transc') {
-    div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Crim 15/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Transcript (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;margin-bottom:6px;" /><label style="font-size:0.74rem;color:var(--muted);display:block;">Court Audio (.mp3/.wav/.m4a):</label><input type="file" class="ik-audio" accept="audio/*" onchange="detectRowAudio(this)" style="width:100%;padding:3px;font-size:0.76rem;" /><div class="ik-audio-dur" style="font-size:0.75rem;font-weight:700;color:#0077c8;margin-top:3px;"></div>';
-  } else if (type === 'toj') {
-    div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Civ 08/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Order (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
-  } else if (type === 'trans') {
-    div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Crim 12/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Translation (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
-  }
+  if (type === 'court') div.innerHTML = rmBtn + timeHtml;
+  else if (type === 'transc') div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Crim 15/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Transcript (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;margin-bottom:6px;" /><label style="font-size:0.74rem;color:var(--muted);display:block;">Court Audio (.mp3/.wav/.m4a):</label><input type="file" class="ik-audio" accept="audio/*" onchange="detectRowAudio(this)" style="width:100%;padding:3px;font-size:0.76rem;" /><div class="ik-audio-dur" style="font-size:0.75rem;font-weight:700;color:#0077c8;margin-top:3px;"></div>';
+  else if (type === 'toj') div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Civ 08/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Order (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
+  else if (type === 'trans') div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Crim 12/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Translation (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
   list.appendChild(div);
   updateDutyCounter();
 }
@@ -185,15 +180,12 @@ async function collectInterpreterEntries(uploadFiles = false) {
   const box = document.getElementById('interp-kpi-box');
   if (!box || box.classList.contains('hidden')) return [];
   const items = [];
-
   for (const row of document.querySelectorAll('#ik-court-list .ik-row')) {
     const s = row.querySelector('.ik-start')?.value || '', e = row.querySelector('.ik-end')?.value || '';
     if (s || e) items.push({ task: '1. Appearance in Court', start: s, end: e, status: 'Completed' });
   }
-
   for (const row of document.querySelectorAll('#ik-transc-list .ik-row')) {
-    const c = (row.querySelector('.ik-case')?.value || '').trim();
-    const s = row.querySelector('.ik-start')?.value || '', e = row.querySelector('.ik-end')?.value || '';
+    const c = (row.querySelector('.ik-case')?.value || '').trim(), s = row.querySelector('.ik-start')?.value || '', e = row.querySelector('.ik-end')?.value || '';
     const fObj = row.querySelector('.ik-file')?.files?.[0], aObj = row.querySelector('.ik-audio')?.files?.[0];
     if (c || s || e || fObj || aObj) {
       const cTag = c ? ' [Case: ' + c + ']' : '', dTag = row.dataset.dur ? ' (Audio Duration: ' + row.dataset.dur + ')' : '';
@@ -203,30 +195,25 @@ async function collectInterpreterEntries(uploadFiles = false) {
       if (fUrl && aUrl) items.push({ task: '2b. Court Audio Recording' + cTag + dTag, start: s, end: e, status: 'Completed', fileUrl: aUrl, fileLabel: 'Listen Audio' });
     }
   }
-
   for (const row of document.querySelectorAll('#ik-toj-list .ik-row')) {
-    const c = (row.querySelector('.ik-case')?.value || '').trim();
-    const s = row.querySelector('.ik-start')?.value || '', e = row.querySelector('.ik-end')?.value || '';
+    const c = (row.querySelector('.ik-case')?.value || '').trim(), s = row.querySelector('.ik-start')?.value || '', e = row.querySelector('.ik-end')?.value || '';
     const fObj = row.querySelector('.ik-file')?.files?.[0];
     if (c || s || e || fObj) {
-      const cTag = c ? ' [Case: ' + c + ']' : '';
-      const fUrl = uploadFiles && fObj ? await uploadFileObj(fObj, 'toj-order') : '';
+      const cTag = c ? ' [Case: ' + c + ']' : '', fUrl = uploadFiles && fObj ? await uploadFileObj(fObj, 'toj-order') : '';
       items.push({ task: '3. Drafting of Transfer of Jurisdiction Orders' + cTag, start: s, end: e, status: 'Completed', fileUrl: fUrl, fileLabel: fUrl ? 'View TOJ Order' : '' });
     }
   }
-
   for (const row of document.querySelectorAll('#ik-trans-list .ik-row')) {
-    const c = (row.querySelector('.ik-case')?.value || '').trim();
-    const s = row.querySelector('.ik-start')?.value || '', e = row.querySelector('.ik-end')?.value || '';
+    const c = (row.querySelector('.ik-case')?.value || '').trim(), s = row.querySelector('.ik-start')?.value || '', e = row.querySelector('.ik-end')?.value || '';
     const fObj = row.querySelector('.ik-file')?.files?.[0];
     if (c || s || e || fObj) {
-      const cTag = c ? ' [Case: ' + c + ']' : '';
-      const fUrl = uploadFiles && fObj ? await uploadFileObj(fObj, 'translation') : '';
+      const cTag = c ? ' [Case: ' + c + ']' : '', fUrl = uploadFiles && fObj ? await uploadFileObj(fObj, 'translation') : '';
       items.push({ task: '4. Translation' + cTag, start: s, end: e, status: 'Completed', fileUrl: fUrl, fileLabel: fUrl ? 'View Translation' : '' });
     }
   }
   return items;
 }
+
 function renderCurrentStaffChecklist() {
   if (!currentStaff) return;
   const isInterp = currentStaff.role_key === 'interpreter';
@@ -236,6 +223,46 @@ function renderCurrentStaffChecklist() {
   if (customRow) customRow.classList.toggle('hidden', isInterp);
   const existingDuty = todayDuties.find(d => d.staff_id === currentStaff.id);
   document.getElementById('case-notes').value = existingDuty?.case_notes || '';
+  if (isInterp) { if (jdList) jdList.innerHTML = ''; initInterpreterRows(); updateDutyCounter(); return; }
+  const baseTasks = JD_TASKS[currentStaff.role_key] || JD_TASKS.clerk, savedCustom = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
+  const allTasks = [...baseTasks.map(t => ({ text: t, custom: false })), ...savedCustom.map(t => ({ text: t, custom: true }))];
+  const savedList = existingDuty ? existingDuty.completed_tasks : [], metaMap = {};
+  savedList.forEach(item => { if (typeof item === 'string') metaMap[item] = { start: '', end: '', status: 'Completed' }; else if (item && item.task) metaMap[item.task] = { start: item.start || '', end: item.end || '', status: item.status || 'Completed' }; });
+  jdList.innerHTML = allTasks.map((obj, idx) => {
+    const m = metaMap[obj.text], isChecked = !!m, stVal = m ? m.start : '', enVal = m ? m.end : '', statusVal = m ? m.status : 'Completed';
+    const badge = obj.custom ? ' <span class="badge b-leave" style="margin-left:4px;font-size:0.68rem;">Custom</span>' : '';
+    return '<div class="task-item" style="flex-direction:column;gap:8px;' + (obj.custom ? 'border-left:3px solid var(--gold);' : '') + '"><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;width:100%;"><input type="checkbox" class="jd-chk" data-idx="' + idx + '" value="' + obj.text.replace(/"/g,'&quot;') + '" ' + (isChecked ? 'checked' : '') + ' onchange="updateDutyCounter()" /><span style="flex:1;">' + obj.text + badge + '</span></label><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-left:27px;font-size:0.8rem;"><label style="color:var(--muted);">Start Time: <input type="time" id="st-time-' + idx + '" value="' + stVal + '" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label><label style="color:var(--muted);">End Time: <input type="time" id="en-time-' + idx + '" value="' + enVal + '" style="width:auto;padding:4px 7px;font-size:0.8rem;" /></label><label style="color:var(--muted);">Status: <select id="st-stat-' + idx + '" onchange="updateDutyCounter()" style="width:auto;padding:4px 7px;font-size:0.8rem;font-weight:600;"><option value="Completed" ' + (statusVal === 'Completed' ? 'selected' : '') + '>Completed</option><option value="To Be Continued" ' + (statusVal === 'To Be Continued' ? 'selected' : '') + '>To Be Continued</option></select></label></div></div>';
+  }).join('');
+  updateDutyCounter();
+}
+
+async function addCustomTask() {
+  if (!currentStaff || currentStaff.role_key === 'interpreter') return;
+  const inp = document.getElementById('new-custom-task'), val = inp.value.trim(); if (!val) return;
+  const existing = Array.isArray(currentStaff.custom_tasks) ? currentStaff.custom_tasks : [];
+  if (existing.includes(val)) { inp.value = ''; return alert('Already on your list.'); }
+  const updated = [...existing, val];
+  const { error } = await db.from('staff').update({ custom_tasks: updated }).eq('id', currentStaff.id);
+  if (error) return alert(error.message);
+  currentStaff.custom_tasks = updated; inp.value = ''; await recordAudit(currentStaff, 'CUSTOM_TASK', 'Added recurring task: ' + val);
+  renderCurrentStaffChecklist(); const added = [...document.querySelectorAll('.jd-chk')].find(b => b.value === val); if (added) { added.checked = true; updateDutyCounter(); }
+}
+
+function updateDutyCounter() {
+  if (currentStaff && currentStaff.role_key === 'interpreter') {
+    collectInterpreterEntries(false).then(items => { document.getElementById('duty-counter').textContent = items.length ? items.length + ' Task(s) Logged' : '0 Selected'; });
+    return;
+  }
+  const chks = [...document.querySelectorAll('.jd-chk')], checkedChks = chks.filter(c => c.checked);
+  const doneCount = checkedChks.filter(c => document.getElementById('st-stat-' + c.dataset.idx)?.value === 'Completed').length;
+  const totAct = checkedChks.length;
+  document.getElementById('duty-counter').textContent = totAct ? doneCount + ' / ' + totAct + ' Active Completed' : '0 Selected';
+}
+
+async function saveDailyDuties() {
+  if (!currentStaff) return;
+  const dMsg = document.getElementById('duty-msg'), isInterp = currentStaff.role_key === 'interpreter';
+  let entries = [];
   if (isInterp) {
     dMsg.textContent = 'Uploading attachments & saving Interpreter duties...'; dMsg.className = 'msg msg-ok';
     entries = await collectInterpreterEntries(true);
@@ -243,7 +270,7 @@ function renderCurrentStaffChecklist() {
     const chks = [...document.querySelectorAll('.jd-chk')];
     entries = chks.filter(c => c.checked).map(c => { const i = c.dataset.idx; return { task: c.value, start: document.getElementById('st-time-' + i).value || '', end: document.getElementById('en-time-' + i).value || '', status: document.getElementById('st-stat-' + i).value || 'Completed' }; });
   }
-  const completedOnly = entries.filter(x => x.status === 'Completed').length, notes = document.getElementById('case-notes').value.trim(), totalAvail = isInterp ? 4 : Math.max(entries.length, 1);
+  const completedOnly = entries.filter(x => x.status === 'Completed').length, notes = document.getElementById('case-notes').value.trim(), totalAvail = isInterp ? Math.max(entries.length, 1) : Math.max(entries.length, 1);
   const { error } = await db.from('daily_duties').upsert({ staff_id: currentStaff.id, log_date: todayStr(), completed_tasks: entries, total_tasks_available: totalAvail, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
   if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
   else { await recordAudit(currentStaff, 'DUTIES_SAVED', 'Logged ' + entries.length + ' duties (' + completedOnly + ' Completed)' + (notes ? ' | Notes: ' + notes : '')); dMsg.textContent = 'Saved ' + entries.length + ' duties (' + completedOnly + ' Completed, ' + (entries.length - completedOnly) + ' To Be Continued)!'; dMsg.className = 'msg msg-ok'; loadAll(); }
