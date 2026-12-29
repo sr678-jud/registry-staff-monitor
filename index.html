@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Court of Appeal and High Court Monitoring System</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root { --navy:#0b1f3a; --royal:#0077c8; --gold:#d4af37; --bg:#f1f5f9; --card:#fff; --text:#1e293b; --muted:#64748b; --border:#cbd5e1; --green:#059669; --red:#dc2626; --amber:#d97706; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI',system-ui,sans-serif; }
+    body { background:var(--bg); color:var(--text); min-height:100vh; }
+    header { background:linear-gradient(135deg,var(--navy) 0%,#102a4d 100%); color:#fff; border-bottom:4px solid var(--gold); padding:14px 20px; box-shadow:0 4px 12px rgba(0,0,0,0.15); }
+    .header-inner { max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px; }
+    .brand { display:flex; align-items:center; gap:14px; }
+    .brand img { width:64px; height:64px; object-fit:contain; background:#fff; border-radius:50%; padding:4px; border:2px solid var(--gold); }
+    .brand h1 { font-size:1.25rem; font-weight:700; }
+    .brand p { font-size:0.82rem; color:#cbd5e1; margin-top:2px; }
+    .controls { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .clock-box { background:rgba(255,255,255,0.1); border:1px solid rgba(212,175,55,0.5); padding:7px 12px; border-radius:8px; font-family:Consolas,monospace; font-size:0.95rem; font-weight:700; color:#fde047; }
+    .nav-tabs { display:flex; background:rgba(0,0,0,0.3); padding:4px; border-radius:8px; gap:4px; }
+    .nav-btn { border:none; background:transparent; color:#cbd5e1; padding:7px 13px; border-radius:6px; font-weight:600; cursor:pointer; font-size:0.85rem; }
+    .nav-btn.active { background:var(--royal); color:#fff; }
+    main { max-width:1200px; margin:24px auto; padding:0 18px; }
+    .hidden { display:none !important; }
+    .card { background:var(--card); border-radius:12px; border:1px solid var(--border); box-shadow:0 2px 8px rgba(15,23,42,0.05); padding:22px; margin-bottom:22px; }
+    .two-col { display:grid; grid-template-columns:1fr 1.35fr; gap:22px; align-items:start; }
+    @media(max-width:860px){ .two-col { grid-template-columns:1fr; } }
+    h2 { font-size:1.15rem; color:var(--navy); margin-bottom:4px; }
+    h3 { font-size:1rem; color:var(--navy); }
+    .subtext { font-size:0.85rem; color:var(--muted); margin-bottom:14px; }
+    select, input, textarea { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; font-size:0.92rem; background:#fff; }
+    .btn-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+    .btn { border:none; border-radius:8px; padding:11px 14px; font-weight:700; font-size:0.9rem; cursor:pointer; color:#fff; }
+    .btn-in { background:var(--green); } .btn-out { background:var(--amber); } .btn-primary { background:var(--royal); } .btn-dark { background:var(--navy); }
+    .msg { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:0.86rem; font-weight:600; }
+    .msg-ok { background:#d1fae5; color:#065f46; } .msg-err { background:#fee2e2; color:#991b1b; }
+    .task-list { display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto; padding-right:4px; margin:12px 0; }
+    .task-item { display:flex; align-items:flex-start; gap:10px; padding:9px 11px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; cursor:pointer; font-size:0.86rem; line-height:1.35; }
+    .task-item:hover { border-color:var(--royal); background:#f0f9ff; }
+    .task-item input[type=checkbox] { width:17px; height:17px; margin-top:2px; accent-color:var(--royal); cursor:pointer; flex-shrink:0; }
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:20px; }
+    .stat-box { background:#fff; border:1px solid var(--border); border-radius:10px; padding:14px; border-left:4px solid var(--navy); }
+    .stat-label { font-size:0.74rem; text-transform:uppercase; color:var(--muted); font-weight:700; }
+    .stat-val { font-size:1.6rem; font-weight:800; margin-top:3px; color:var(--navy); }
+    .toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; }
+    .filter-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .filter-bar select, .filter-bar input { width:auto; padding:8px 10px; font-size:0.85rem; }
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    th { background:#f8fafc; color:var(--muted); text-transform:uppercase; font-size:0.72rem; text-align:left; padding:10px; border-bottom:2px solid var(--border); }
+    td { padding:10px; border-bottom:1px solid #e2e8f0; vertical-align:middle; }
+    .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:0.75rem; font-weight:700; }
+    .b-ontime { background:#d1fae5; color:#065f46; } .b-late { background:#fee2e2; color:#991b1b; } .b-leave { background:#fef3c7; color:#92400e; } .b-pending { background:#e2e8f0; color:#475569; }
+    .mini-btn { border:none; padding:4px 8px; border-radius:5px; font-size:0.74rem; font-weight:600; cursor:pointer; margin:1px; }
+    .sub-tabs { display:flex; gap:8px; margin-bottom:18px; border-bottom:2px solid var(--border); padding-bottom:10px; flex-wrap:wrap; }
+    .sub-btn { border:1px solid var(--border); background:#fff; padding:8px 14px; border-radius:8px; font-weight:700; font-size:0.85rem; cursor:pointer; color:var(--navy); }
+    .sub-btn.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+  </style>
+</head>
+<body>
+  <script>
+    const SUPABASE_URL = "https://yiyyxgzjbdxzmfdueolz.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_6a8HXg6YF7biw_BjLPcFPw_Cu87QWcC";
+    const SENIOR_REGISTRAR_PIN = "9999";
+    const REGISTRAR_PIN = "1234";
+    const TIMEZONE = "Pacific/Tarawa";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  </script>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="logo.png" alt="High Court Seal" onerror="this.style.display='none'" />
+        <div>
+          <h1>Court of Appeal and High Court Monitoring System</h1>
+          <p>Judiciary of the Republic of Kiribati &bull; Shift: 09:00 AM (Grace until 09:05 AM)</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div id="clock" class="clock-box">--:--:--</div>
+        <div class="nav-tabs">
+          <button id="btn-kiosk" class="nav-btn active" onclick="showMainTab('kiosk')">Staff Check-In &amp; Duties</button>
+          <button id="btn-admin" class="nav-btn" onclick="showMainTab('admin')">Supervisor &amp; Reports</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <!-- STAFF KIOSK & DAILY DUTIES -->
+    <div id="tab-kiosk">
+      <div class="two-col">
+        <div class="card" style="border-top:4px solid var(--royal);">
+          <h2>1. Daily Arrival &amp; Departure</h2>
+          <p class="subtext">Select your name to clock in/out and load your Job Description duties.</p>
+          <select id="staff-select" onchange="onStaffSelectChange()"></select>
+          <div id="staff-unit-tag" style="margin-top:8px;font-size:0.82rem;color:var(--royal);font-weight:700;"></div>
+          <div class="btn-row">
+            <button class="btn btn-in" onclick="clockAction('in')">Clock In (Arrival)</button>
+            <button class="btn btn-out" onclick="clockAction('out')">Clock Out (Departure)</button>
+          </div>
+          <div id="msg" class="msg hidden"></div>
+        </div>
+
+        <div class="card" style="border-top:4px solid var(--gold);">
+          <div class="toolbar" style="margin-bottom:4px;">
+            <h2>2. Daily Job Description Checklist</h2>
+            <span id="duty-counter" class="badge b-pending">0 / 0 Done</span>
+          </div>
+          <p class="subtext">Tick all duties completed today (<span id="today-lbl-2"></span>) and click Save.</p>
+          <div id="jd-checklist" class="task-list">
+            <p style="color:var(--muted);font-size:0.88rem;">Select your name on the left to view your official tasks.</p>
+          </div>
+          <textarea id="case-notes" rows="2" placeholder="Optional: Case numbers handled, outer island circuit notes, or remarks..."></textarea>
+          <button class="btn btn-primary" style="width:100%;margin-top:10px;" onclick="saveDailyDuties()">Save Today's Completed Duties</button>
+          <div id="duty-msg" class="msg hidden"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <h3>Today's Live Division Board (<span id="today-lbl"></span>)</h3>
+          <button class="btn btn-primary" style="padding:6px 12px;font-size:0.82rem;" onclick="loadAll()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Role &amp; Unit</th><th>Time In</th><th>Time Out</th><th>Status</th><th>Duties Done</th></tr></thead>
+            <tbody id="kiosk-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUPERVISOR & REPORTS VIEW -->
+    <div id="tab-admin" class="hidden">
+      <div id="pin-box" class="card" style="max-width:420px;margin:0 auto;text-align:center;">
+        <h2>Supervisor Access</h2>
+        <p class="subtext">Enter <b>Senior Registrar PIN</b> (Full Division) or <b>Registrar PIN</b> (Case Management Unit).</p>
+        <input id="pin-in" type="password" placeholder="Enter PIN" style="text-align:center;letter-spacing:4px;" />
+        <button class="btn btn-dark" style="width:100%;margin-top:12px;" onclick="unlock()">Unlock Dashboard</button>
+      </div>
+
+      <div id="admin-box" class="hidden">
+        <div class="toolbar">
+          <div id="role-banner" style="font-weight:700;color:var(--navy);font-size:0.95rem;"></div>
+          <button class="btn btn-dark" style="padding:6px 12px;font-size:0.8rem;" onclick="lockAdmin()">Lock</button>
+        </div>
+
+        <div class="sub-tabs">
+          <button id="sub-daily" class="sub-btn active" onclick="showSubTab('daily')">Daily Attendance &amp; Override</button>
+          <button id="sub-reports" class="sub-btn" onclick="showSubTab('reports')">Daily / Weekly / Monthly Reports</button>
+          <button id="sub-review" class="sub-btn" onclick="showSubTab('review')">3-Month Performance &amp; Retention Review</button>
+        </div>
+
+        <!-- SUBTAB 1: DAILY OVERRIDE -->
+        <div id="view-daily" class="card">
+          <div class="toolbar">
+            <h3>Daily Attendance &amp; Duty Log</h3>
+            <div class="filter-bar">
+              <input id="date-pick" type="date" onchange="loadAll()" />
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>ID</th><th>Staff &amp; Unit</th><th>In / Out</th><th>Status</th><th>Duties Completed</th><th>Set Status</th></tr></thead>
+              <tbody id="admin-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUBTAB 2: PERIOD REPORTS -->
+        <div id="view-reports" class="card hidden">
+          <div class="toolbar">
+            <div><h3>Staff Activity &amp; Attendance Report</h3><p class="subtext" style="margin:0;">Filter by staff member and timeframe (Daily, Weekly, or Monthly).</p></div>
+            <div class="filter-bar">
+              <select id="rep-period" onchange="runPeriodReport()">
+                <option value="daily">Daily Report (Selected Date)</option>
+                <option value="weekly">Weekly Report (Last 7 Days)</option>
+                <option value="monthly" selected>Monthly Report (Last 30 Days)</option>
+              </select>
+              <select id="rep-staff" onchange="runPeriodReport()"><option value="ALL">All Permitted Staff</option></select>
+              <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportPeriodCSV()">Export Report CSV</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Staff Name</th><th>Unit &amp; Role</th><th>Days Present</th><th>On Time</th><th>Late</th><th>Leave/Absent</th><th>Total Duties Done</th><th>Avg Duty %</th></tr></thead>
+              <tbody id="report-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SUBTAB 3: 3-MONTH RETENTION REVIEW -->
+        <div id="view-review" class="card hidden">
+          <div class="toolbar">
+            <div>
+              <h3>3-Month (90-Day) Staff Performance &amp; Retention Evaluation</h3>
+              <p class="subtext" style="margin:0;">Combines 90-day punctuality (50%) + daily JD duty completion (50%) to guide retention or termination decisions.</p>
+            </div>
+            <button class="btn btn-primary" style="padding:8px 12px;font-size:0.82rem;" onclick="exportReviewCSV()">Export 3-Month Review CSV</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>Staff Member</th><th>Unit &amp; Role</th><th>90d Punctuality</th><th>90d Duty Score</th><th>Overall Score</th><th>HR Recommendation</th></tr></thead>
+              <tbody id="review-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const JD_TASKS = {
+      senior_registrar: [
+        "Provide clear structure and operational plans for the Judicial Operations Support Unit",
+        "Supervise daily attendance of High Court Division staff",
+        "Draft or update relevant Unit policies and propose recommendations to HOD",
+        "Report Unit status, developments, and activities to HOD",
+        "Participate in Senior Superior Meetings within the Judiciary",
+        "Coordinate High Court Division projects and prepare project documents",
+        "Conduct staff counselling, research trainings, or deliver in-house training",
+        "Ensure all Outer Island circuit dates and case lists are shared timely to counsels and public",
+        "Safekeeping of all Outer Island Case Files and attend partner/stakeholder meetings"
+      ],
+      registrar: [
+        "Supervise Case Management Unit (including Court of Appeal) case flow processes",
+        "Register and generate case numbers in/from CTS within a day",
+        "Scan Land, Criminal, and Divorce case documents into CTS within a day",
+        "Ensure timely endorsement of divorce cases by ACJ",
+        "Act on notes/directions from CJ, Judge, CR, and DCR within a day",
+        "Bring up new cases to DCR for perusal within a day of Registry receipt",
+        "Provide customers/lawyers with case progression updates within a day by email",
+        "Circulate case lists to lawyers at least 3 days before hearing date",
+        "Conduct monthly case auditing of Land/Criminal cases & compile Judge monthly stats",
+        "Communicate, respond, and follow up on official emails within a day"
+      ],
+      case_manager: [
+        "Supervise Case Management Unit staff and assist with Unit development",
+        "Act on notes/directions from CJ, Judge, CR, and DCR within a day",
+        "Scan Civil Cases documents and upload to CTS within 3 days",
+        "Register and generate Civil/Miscellaneous case numbers in CTS within a day",
+        "Bring up new Civil Cases to DCR for perusal within a day of receipt",
+        "Provide customers/lawyers with progression on civil cases within a day by email",
+        "Perform monthly Civil cases & Miscellaneous Applications auditing",
+        "Serve endorsed Writs to Counsels' pigeon holes within a day",
+        "Communicate, respond, and follow up on official emails/advice within a day"
+      ],
+      registry_officer: [
+        "Receive and file correspondence letters and forward to Chief Registrar same day",
+        "Receive, examine, and file court documents and forward to Registrar, HCCM & Clerks within a day",
+        "Create physical case files within a day upon receipt of case number & forward for endorsement",
+        "Forward adoption letters to DCR within a day for approval",
+        "Collect files from out-trays (Wednesdays & Fridays)",
+        "Provide frontline customer service & respond/follow up on official emails within a day"
+      ],
+      clerk: [
+        "Prepare all Judge's case files (daily - one day before hearing date)",
+        "Act on notes or directions given by Judges or Commissioner on the same day",
+        "Issue Notices of hearing (Mon-Wed) for Miscellaneous applications to Counsels & Parties",
+        "Circulate weekly lists of hearing to Registrar every Friday via email (cc Interpreters)",
+        "Prepare and send Notices to Outer Island Court Clerk/Presiding Mag 1 week before circuit",
+        "Prepare LAMs copies (3 days prior), arrange Judgment signing, refreshments & imprest",
+        "Update ongoing cases in CTS daily and enter disposed cases (CTS & manual) within 3 days",
+        "Provide & serve Judgments to lawyers within 3 days and forward applications for endorsement",
+        "Draft Court Orders / High Court Circuit report (within 3 days) & reply to official emails"
+      ],
+      interpreter: [
+        "Transcribe & translate High Court / Court of Appeal recordings and documents",
+        "Translate adoption, divorce, TOJ, and other documents approved by DCR",
+        "Interpret during High Court sessions",
+        "Interpret during Magistrates' Court sessions upon DCR/Registrar approval",
+        "Attend High Court Circuit to Outer Islands as scheduled",
+        "Submit High Court Circuit report within 3 days after trip",
+        "Communicate, respond, and follow up on official emails/needs within a day"
+      ]
+    };
+
+    let allStaff = [], visibleStaff = [], todayAtt = [], todayDuties = [], adminRole = null;
+    const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date());
+    const daysAgoStr = n => { const d = new Date(); d.setDate(d.getDate() - n); return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(d); };
+    const fmtTime = iso => iso ? new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(iso)).toUpperCase() : '--:--';
+
+    setInterval(() => { document.getElementById('clock').textContent = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }).format(new Date()).toUpperCase(); }, 1000);
+    document.getElementById('date-pick').value = todayStr();
+    document.getElementById('today-lbl').textContent = todayStr();
+    document.getElementById('today-lbl-2').textContent = todayStr();
+
+    function showMainTab(t) {
+      document.getElementById('tab-kiosk').classList.toggle('hidden', t !== 'kiosk');
+      document.getElementById('tab-admin').classList.toggle('hidden', t !== 'admin');
+      document.getElementById('btn-kiosk').classList.toggle('active', t === 'kiosk');
+      document.getElementById('btn-admin').classList.toggle('active', t === 'admin');
+    }
+    function showSubTab(s) {
+      ['daily','reports','review'].forEach(x => {
+        document.getElementById('view-' + x).classList.toggle('hidden', x !== s);
+        document.getElementById('sub-' + x).classList.toggle('active', x === s);
+      });
+      if (s === 'reports') runPeriodReport();
+      if (s === 'review') runThreeMonthReview();
+    }
+    function unlock() {
+      const pin = document.getElementById('pin-in').value.trim();
+      if (pin === SENIOR_REGISTRAR_PIN) {
+        adminRole = 'SENIOR';
+        document.getElementById('role-banner').textContent = 'Access Level: Senior Registrar (Mikaere Neneia) — Full Division Oversight';
+      } else if (pin === REGISTRAR_PIN) {
+        adminRole = 'REGISTRAR';
+        document.getElementById('role-banner').textContent = 'Access Level: Registrar (Mark Andrew) — Case Management Unit Supervision';
+      } else return alert('Incorrect PIN');
+      document.getElementById('pin-box').classList.add('hidden');
+      document.getElementById('admin-box').classList.remove('hidden');
+      applyScopeAndRender();
+    }
+    function lockAdmin() {
+      adminRole = null; document.getElementById('pin-in').value = '';
+      document.getElementById('pin-box').classList.remove('hidden');
+      document.getElementById('admin-box').classList.add('hidden');
+    }
+    function getStatus(d) {
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
+      const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value;
+      return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late';
+    }
+    function badgeHtml(st) {
+      if (!st) return '<span class="badge b-pending">Pending</span>';
+      if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>';
+      if (st === 'Late') return '<span class="badge b-late">Late</span>';
+      return `<span class="badge b-leave">${st}</span>`;
+    }
+
+    function onStaffSelectChange() {
+      const id = document.getElementById('staff-select').value;
+      const stf = allStaff.find(s => s.id === id);
+      const box = document.getElementById('jd-checklist');
+      const tag = document.getElementById('staff-unit-tag');
+      if (!stf) { box.innerHTML = '<p style="color:var(--muted);font-size:0.88rem;">Select your name on the left to view your official tasks.</p>'; tag.textContent = ''; return; }
+      tag.textContent = `${stf.role} • ${stf.unit}`;
+      const tasks = JD_TASKS[stf.role_key] || JD_TASKS.clerk;
+      const existingDuty = todayDuties.find(d => d.staff_id === id);
+      const doneList = existingDuty ? existingDuty.completed_tasks : [];
+      document.getElementById('case-notes').value = existingDuty?.case_notes || '';
+      box.innerHTML = tasks.map(t => `<label class="task-item"><input type="checkbox" class="jd-chk" value="${t.replace(/"/g,'&quot;')}" ${doneList.includes(t) ? 'checked' : ''} onchange="updateDutyCounter()" /><span>${t}</span></label>`).join('');
+      updateDutyCounter();
+    }
+    function updateDutyCounter() {
+      const all = document.querySelectorAll('.jd-chk').length;
+      const checked = document.querySelectorAll('.jd-chk:checked').length;
+      document.getElementById('duty-counter').textContent = `${checked} / ${all} Done`;
+    }
+    async function saveDailyDuties() {
+      const id = document.getElementById('staff-select').value;
+      const dMsg = document.getElementById('duty-msg');
+      if (!id) { dMsg.textContent = 'Select your name first.'; dMsg.className = 'msg msg-err'; return; }
+      const chks = [...document.querySelectorAll('.jd-chk')];
+      const completed = chks.filter(c => c.checked).map(c => c.value);
+      const notes = document.getElementById('case-notes').value.trim();
+      const { error } = await db.from('daily_duties').upsert({ staff_id: id, log_date: todayStr(), completed_tasks: completed, total_tasks_available: chks.length, case_notes: notes, updated_at: new Date().toISOString() }, { onConflict: 'staff_id,log_date' });
+      if (error) { dMsg.textContent = error.message; dMsg.className = 'msg msg-err'; }
+      else { dMsg.textContent = `Saved ${completed.length} of ${chks.length} official duties for today!`; dMsg.className = 'msg msg-ok'; loadAll(); }
+    }
+    async function loadAll() {
+      const { data: sData, error } = await db.from('staff').select('*').eq('is_active', true).order('staff_id');
+      if (error) return alert('Supabase error: ' + error.message);
+      allStaff = sData || [];
+      const sel = document.getElementById('staff-select'), cur = sel.value;
+      sel.innerHTML = '<option value="">-- Choose Your Name --</option>' + allStaff.map(s => `<option value="${s.id}">${s.staff_id} - ${s.full_name} (${s.role})</option>`).join('');
+      sel.value = cur;
+      const { data: tAtt } = await db.from('attendance_logs').select('*').eq('log_date', todayStr());
+      const { data: tDut } = await db.from('daily_duties').select('*').eq('log_date', todayStr());
+      todayAtt = tAtt || []; todayDuties = tDut || [];
+      document.getElementById('kiosk-rows').innerHTML = allStaff.map(s => {
+        const l = todayAtt.find(x => x.staff_id === s.id);
+        const d = todayDuties.find(x => x.staff_id === s.id);
+        const dTxt = d ? `${d.completed_tasks.length}/${d.total_tasks_available}` : '0';
+        return `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b></td><td>${s.role}<br><span style="font-size:0.76rem;color:var(--muted);">${s.unit}</span></td><td style="font-family:monospace;">${fmtTime(l?.time_in)}</td><td style="font-family:monospace;">${fmtTime(l?.time_out)}</td><td>${badgeHtml(l?.status)}</td><td><b>${dTxt}</b></td></tr>`;
+      }).join('');
+      if (cur) onStaffSelectChange();
+      if (adminRole) applyScopeAndRender();
+    }
+    async function applyScopeAndRender() {
+      visibleStaff = adminRole === 'SENIOR' ? allStaff : allStaff.filter(s => s.unit === 'Case Management Unit');
+      const repSel = document.getElementById('rep-staff'), curRep = repSel.value;
+      repSel.innerHTML = '<option value="ALL">All Permitted Staff</option>' + visibleStaff.map(s => `<option value="${s.id}">${s.full_name} (${s.role})</option>`).join('');
+      if (curRep) repSel.value = curRep;
+      const dPick = document.getElementById('date-pick').value;
+      const { data: aAtt } = await db.from('attendance_logs').select('*').eq('log_date', dPick);
+      const { data: aDut } = await db.from('daily_duties').select('*').eq('log_date', dPick);
+      document.getElementById('admin-rows').innerHTML = visibleStaff.map(s => {
+        const l = (aAtt || []).find(x => x.staff_id === s.id);
+        const d = (aDut || []).find(x => x.staff_id === s.id);
+        const dutSummary = d ? `<b>${d.completed_tasks.length}/${d.total_tasks_available} tasks</b>${d.case_notes ? '<br><span style="font-size:0.75rem;color:var(--muted);">Note: ' + d.case_notes + '</span>' : ''}` : 'None logged';
+        return `<tr><td style="font-family:monospace;">${s.staff_id}</td><td><b>${s.full_name}</b><br><span style="font-size:0.76rem;color:var(--muted);">${s.role} • ${s.unit}</span></td><td style="font-size:0.8rem;font-family:monospace;">In: ${fmtTime(l?.time_in)}<br>Out: ${fmtTime(l?.time_out)}</td><td>${badgeHtml(l?.status)}</td><td>${dutSummary}</td><td><button onclick="setSt('${s.id}','On Time')" class="mini-btn b-ontime">On Time</button><button onclick="setSt('${s.id}','Late')" class="mini-btn b-late">Late</button><button onclick="setSt('${s.id}','On Leave')" class="mini-btn b-leave">Leave</button><button onclick="setSt('${s.id}','Absent')" class="mini-btn b-pending">Absent</button></td></tr>`;
+      }).join('');
+    }
+    async function clockAction(type) {
+      const id = document.getElementById('staff-select').value, m = document.getElementById('msg');
+      if (!id) { m.textContent = 'Select your name first.'; m.className = 'msg msg-err'; return; }
+      const now = new Date(), stf = allStaff.find(s => s.id === id);
+      const { data: ex } = await db.from('attendance_logs').select('*').eq('staff_id', id).eq('log_date', todayStr()).maybeSingle();
+      if (type === 'in') {
+        if (ex?.time_in) { m.textContent = `${stf.full_name} already clocked in at ${fmtTime(ex.time_in)}.`; m.className = 'msg msg-err'; return; }
+        const st = getStatus(now);
+        await db.from('attendance_logs').upsert({ staff_id: id, log_date: todayStr(), time_in: now.toISOString(), status: st }, { onConflict: 'staff_id,log_date' });
+        m.textContent = `Checked in: ${stf.full_name} at ${fmtTime(now.toISOString())} (${st}).`; m.className = 'msg msg-ok';
+      } else {
+        if (!ex?.time_in) { m.textContent = `${stf.full_name} has not clocked in yet.`; m.className = 'msg msg-err'; return; }
+        await db.from('attendance_logs').update({ time_out: now.toISOString() }).eq('id', ex.id);
+        m.textContent = `Checked out: ${stf.full_name} at ${fmtTime(now.toISOString())}.`; m.className = 'msg msg-ok';
+      }
+      loadAll();
+    }
+    async function setSt(id, status) {
+      const d = document.getElementById('date-pick').value;
+      await db.from('attendance_logs').upsert({ staff_id: id, log_date: d, time_in: (status === 'On Time' || status === 'Late') ? new Date().toISOString() : null, status }, { onConflict: 'staff_id,log_date' });
+      applyScopeAndRender();
+    }
+    let lastReportRows = [], lastReviewRows = [];
+    async function runPeriodReport() {
+      const period = document.getElementById('rep-period').value, targetId = document.getElementById('rep-staff').value, endDate = document.getElementById('date-pick').value || todayStr();
+      const startDate = period === 'daily' ? endDate : period === 'weekly' ? daysAgoStr(6) : daysAgoStr(29);
+      const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', startDate).lte('log_date', endDate);
+      const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', startDate).lte('log_date', endDate);
+      const list = targetId === 'ALL' ? visibleStaff : visibleStaff.filter(s => s.id === targetId);
+      lastReportRows = list.map(s => {
+        const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id);
+        const onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, lv = sAtt.filter(a => a.status === 'On Leave' || a.status === 'Absent').length;
+        const tasksDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tasksPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0);
+        return { name: s.full_name, unit: s.unit, role: s.role, present: onT + lt, onT, lt, lv, tasksDone, avgPct: tasksPoss > 0 ? Math.round((tasksDone / tasksPoss) * 100) : 0 };
+      });
+      document.getElementById('report-rows').innerHTML = lastReportRows.map(r => `<tr><td><b>${r.name}</b></td><td>${r.role}<br><span style="font-size:0.75rem;color:var(--muted);">${r.unit}</span></td><td>${r.present}</td><td style="color:var(--green);font-weight:700;">${r.onT}</td><td style="color:var(--red);font-weight:700;">${r.lt}</td><td>${r.lv}</td><td><b>${r.tasksDone}</b></td><td><b>${r.avgPct}%</b></td></tr>`).join('');
+    }
+    async function runThreeMonthReview() {
+      const start90 = daysAgoStr(90), end90 = todayStr();
+      const { data: att } = await db.from('attendance_logs').select('*').gte('log_date', start90).lte('log_date', end90);
+      const { data: dut } = await db.from('daily_duties').select('*').gte('log_date', start90).lte('log_date', end90);
+      lastReviewRows = visibleStaff.map(s => {
+        const sAtt = (att || []).filter(a => a.staff_id === s.id), sDut = (dut || []).filter(d => d.staff_id === s.id);
+        const onT = sAtt.filter(a => a.status === 'On Time').length, lt = sAtt.filter(a => a.status === 'Late').length, abs = sAtt.filter(a => a.status === 'Absent').length;
+        const totalAttDays = onT + lt + abs, punctPct = totalAttDays > 0 ? Math.round((onT / totalAttDays) * 100) : 0;
+        const tDone = sDut.reduce((sum, x) => sum + x.completed_tasks.length, 0), tPoss = sDut.reduce((sum, x) => sum + x.total_tasks_available, 0);
+        const dutyPct = tPoss > 0 ? Math.round((tDone / tPoss) * 100) : 0, overall = Math.round((punctPct * 0.5) + (dutyPct * 0.5));
+        let rec = 'Retain — Strong Performer', cls = 'b-ontime';
+        if (totalAttDays === 0 && tPoss === 0) { rec = 'Insufficient 90d Data'; cls = 'b-pending'; }
+        else if (overall < 50) { rec = 'Consider Termination / Formal Warning'; cls = 'b-late'; }
+        else if (overall < 75) { rec = 'Probation Review / Counselling Needed'; cls = 'b-leave'; }
+        return { name: s.full_name, unit: s.unit, role: s.role, punctPct, dutyPct, overall, rec, cls };
+      });
+      document.getElementById('review-rows').innerHTML = lastReviewRows.map(r => `<tr><td><b>${r.name}</b></td><td>${r.role}<br><span style="font-size:0.75rem;color:var(--muted);">${r.unit}</span></td><td><b>${r.punctPct}%</b></td><td><b>${r.dutyPct}%</b></td><td style="font-size:1rem;font-weight:800;">${r.overall}%</td><td><span class="badge ${r.cls}">${r.rec}</span></td></tr>`).join('');
+    }
+    function exportPeriodCSV() {
+      const rows = [['Name','Unit','Role','Days Present','On Time','Late','Leave/Absent','Duties Done','Avg Duty %'], ...lastReportRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.present, r.onT, r.lt, r.lv, r.tasksDone, r.avgPct + '%'])];
+      const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_Period_Report_${todayStr()}.csv`; a.click();
+    }
+    function exportReviewCSV() {
+      const rows = [['Name','Unit','Role','90d Punctuality','90d Duty Score','Overall Score','HR Recommendation'], ...lastReviewRows.map(r => [`"${r.name}"`, r.unit, `"${r.role}"`, r.punctPct + '%', r.dutyPct + '%', r.overall + '%', `"${r.rec}"`])];
+      const a = document.createElement('a'); a.href = encodeURI('data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n')); a.download = `Court_3Month_Retention_Review_${todayStr()}.csv`; a.click();
+    }
+    loadAll();
+  </script>
+</body>
+</html>
