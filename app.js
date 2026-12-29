@@ -88,15 +88,14 @@ function detectRowAudio(input) {
   const file = input.files && input.files[0];
   if (!file) { row.dataset.dur = ''; if (lbl) lbl.textContent = ''; updateDutyCounter(); return; }
   const mb = file.size / (1024 * 1024);
-  if (mb > 45) {
-    alert('Warning: This audio file is ' + mb.toFixed(1) + ' MB, which may exceed the 50 MB upload limit. Please compress or convert large .wav files to .mp3 / .m4a before uploading.');
-  }
+  if (mb > 45) alert('Warning: This audio file is ' + mb.toFixed(1) + ' MB, which may exceed the 50 MB upload limit. Please compress or convert large .wav files to .mp3 / .m4a before uploading.');
+  if (false) { if (lbl) lbl.textContent = ''; updateDutyCounter(); return; }
   const url = URL.createObjectURL(file), audioEl = new Audio(url);
   audioEl.addEventListener('loadedmetadata', () => {
     const secs = Math.round(audioEl.duration || 0);
     const hrs = Math.floor(secs / 3600), mins = Math.floor((secs % 3600) / 60), remSecs = secs % 60;
     row.dataset.dur = hrs + 'h ' + mins + 'm ' + remSecs + 's';
-    if (lbl) lbl.textContent = 'Detected Full Duration: ' + row.dataset.dur + ' (' + mb.toFixed(1) + ' MB)';
+    if (lbl) lbl.textContent = 'Detected Full Duration: ' + row.dataset.dur;
     URL.revokeObjectURL(url);
     updateDutyCounter();
   });
@@ -112,62 +111,74 @@ async function uploadFileObj(file, prefix) {
   return data?.publicUrl || '';
 }
 
-function addInterpRow(type, saved = null) {
+function addInterpRow(type) {
   const list = document.getElementById('ik-' + type + '-list');
   if (!list) return;
   const div = document.createElement('div');
   div.className = 'ik-row';
   div.style.cssText = 'border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:8px;position:relative;';
-  if (saved?.dur) div.dataset.dur = saved.dur;
-  if (saved?.fileUrl) div.dataset.savedFileUrl = saved.fileUrl;
-  if (saved?.fileLabel) div.dataset.savedFileLabel = saved.fileLabel;
-  if (saved?.audioUrl) div.dataset.savedAudioUrl = saved.audioUrl;
-
-  const stVal = saved?.start || '', enVal = saved?.end || '', caseVal = (saved?.caseNum || '').replace(/"/g, '&quot;');
-  const statVal = saved?.status || 'Completed';
-  const timeHtml = '<div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;"><div style="flex:1;min-width:85px;"><label style="font-size:0.74rem;color:var(--muted);display:block;">Start Time:</label><input type="time" class="ik-start" value="' + stVal + '" onchange="updateDutyCounter()" style="width:100%;padding:5px;font-size:0.8rem;" /></div><div style="flex:1;min-width:85px;"><label style="font-size:0.74rem;color:var(--muted);display:block;">End Time:</label><input type="time" class="ik-end" value="' + enVal + '" onchange="updateDutyCounter()" style="width:100%;padding:5px;font-size:0.8rem;" /></div><div style="flex:1;min-width:105px;"><label style="font-size:0.74rem;color:var(--muted);display:block;">Status:</label><select class="ik-status" onchange="updateDutyCounter()" style="width:100%;padding:5px;font-size:0.78rem;font-weight:600;"><option value="Completed"' + (statVal === 'Completed' ? ' selected' : '') + '>Completed</option><option value="To Be Continued"' + (statVal === 'To Be Continued' ? ' selected' : '') + '>To Be Continued</option></select></div></div>';
+  const timeHtml = '<div style="display:flex;gap:8px;margin-bottom:6px;"><div style="flex:1;"><label style="font-size:0.74rem;color:var(--muted);display:block;">Start Time:</label><input type="time" class="ik-start" onchange="updateDutyCounter()" style="width:100%;padding:5px;font-size:0.8rem;" /></div><div style="flex:1;"><label style="font-size:0.74rem;color:var(--muted);display:block;">End Time:</label><input type="time" class="ik-end" onchange="updateDutyCounter()" style="width:100%;padding:5px;font-size:0.8rem;" /></div></div>';
   const rmBtn = list.children.length > 0 ? '<div style="text-align:right;margin-bottom:4px;"><button type="button" class="mini-btn b-late" onclick="this.closest(\'.ik-row\').remove();updateDutyCounter()">Remove</button></div>' : '';
-  const savedFileBadge = saved?.fileUrl ? '<div style="font-size:0.74rem;margin:3px 0;"><span style="color:#059669;font-weight:700;">Saved:</span> <a href="' + saved.fileUrl + '" target="_blank" style="color:var(--royal);text-decoration:underline;">' + (saved.fileLabel || 'View Attachment') + '</a></div>' : '';
-  const savedAudioBadge = saved?.audioUrl ? '<div style="font-size:0.74rem;margin:3px 0;"><span style="color:#059669;font-weight:700;">Saved Audio:</span> <a href="' + saved.audioUrl + '" target="_blank" style="color:var(--royal);text-decoration:underline;">Listen Audio</a></div>' : '';
-  const durBadge = saved?.dur ? 'Saved Audio Duration: ' + saved.dur : '';
-
   if (type === 'court') div.innerHTML = rmBtn + timeHtml;
-  else if (type === 'transc') div.innerHTML = rmBtn + '<input type="text" class="ik-case" value="' + caseVal + '" placeholder="Case Number (e.g. HC Crim 15/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Transcript (.pdf/.doc/.docx):</label>' + savedFileBadge + '<input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;margin-bottom:6px;" /><label style="font-size:0.74rem;color:var(--muted);display:block;">Court Audio (.mp3/.wav/.m4a):</label>' + savedAudioBadge + '<input type="file" class="ik-audio" accept="audio/*" onchange="detectRowAudio(this)" style="width:100%;padding:3px;font-size:0.76rem;" /><div class="ik-audio-dur" style="font-size:0.75rem;font-weight:700;color:#0077c8;margin-top:3px;">' + durBadge + '</div>';
-  else if (type === 'toj') div.innerHTML = rmBtn + '<input type="text" class="ik-case" value="' + caseVal + '" placeholder="Case Number (e.g. HC Civ 08/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Order (.pdf/.doc/.docx):</label>' + savedFileBadge + '<input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
-  else if (type === 'trans') div.innerHTML = rmBtn + '<input type="text" class="ik-case" value="' + caseVal + '" placeholder="Case Number (e.g. HC Crim 12/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Translation (.pdf/.doc/.docx):</label>' + savedFileBadge + '<input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
+  else if (type === 'transc') div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Crim 15/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Transcript (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;margin-bottom:6px;" /><label style="font-size:0.74rem;color:var(--muted);display:block;">Court Audio (.mp3/.wav/.m4a):</label><input type="file" class="ik-audio" accept="audio/*" onchange="detectRowAudio(this)" style="width:100%;padding:3px;font-size:0.76rem;" /><div class="ik-audio-dur" style="font-size:0.75rem;font-weight:700;color:#0077c8;margin-top:3px;"></div>';
+  else if (type === 'toj') div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Civ 08/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Order (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
+  else if (type === 'trans') div.innerHTML = rmBtn + '<input type="text" class="ik-case" placeholder="Case Number (e.g. HC Crim 12/26)" oninput="updateDutyCounter()" style="width:100%;margin-bottom:6px;padding:6px;font-size:0.8rem;" />' + timeHtml + '<label style="font-size:0.74rem;color:var(--muted);display:block;">Completed Translation (.pdf/.doc/.docx):</label><input type="file" class="ik-file" accept=".pdf,.doc,.docx,.txt" onchange="updateDutyCounter()" style="width:100%;padding:3px;font-size:0.76rem;" />';
   list.appendChild(div);
   updateDutyCounter();
 }
 
-function initInterpreterRows(savedTasks = []) {
-  ['court','transc','toj','trans'].forEach(t => { const l = document.getElementById('ik-' + t + '-list'); if (l) l.innerHTML = ''; });
-  const audioMap = {};
-  (savedTasks || []).forEach(it => {
-    if (it && typeof it === 'object' && it.task && it.task.startsWith('2b. Court Audio Recording')) {
-      const mCase = it.task.match(/\[Case:\s*([^\]]+)\]/);
-      audioMap[mCase ? mCase[1].trim() : '_default'] = it.fileUrl || '';
-    }
-  });
-  (savedTasks || []).forEach(it => {
-    if (!it || typeof it !== 'object' || !it.task) return;
-    const mCase = it.task.match(/\[Case:\s*([^\]]+)\]/);
-    const mDur = it.task.match(/\(Audio Duration:\s*([^)]+)\)/);
-    const cNum = mCase ? mCase[1].trim() : '', dur = mDur ? mDur[1].trim() : '';
-    const base = { start: it.start || '', end: it.end || '', status: it.status || 'Completed', caseNum: cNum, dur, fileUrl: it.fileUrl || '', fileLabel: it.fileLabel || '' };
-    if (it.task.startsWith('1. Appearance in Court')) addInterpRow('court', base);
-    else if (it.task.startsWith('2. Transcription')) {
-      const aUrl = audioMap[cNum || '_default'] || (it.fileLabel === 'Listen Audio' ? it.fileUrl : '');
-      const fUrl = it.fileLabel === 'Listen Audio' ? '' : (it.fileUrl || '');
-      addInterpRow('transc', { ...base, fileUrl: fUrl, audioUrl: aUrl });
-    }
-    else if (it.task.startsWith('3. Drafting of Transfer of Jurisdiction Orders')) addInterpRow('toj', base);
-    else if (it.task.startsWith('4. Translation')) addInterpRow('trans', base);
-  });
+function initInterpreterRows() {
   ['court','transc','toj','trans'].forEach(t => {
     const list = document.getElementById('ik-' + t + '-list');
     if (list && list.children.length === 0) addInterpRow(t);
   });
 }
+async function uploadInterpreterFile(fileInputId, prefix) {
+  const inp = document.getElementById(fileInputId), file = inp && inp.files && inp.files[0];
+  if (!file) return '';
+  const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const path = todayStr() + '/' + currentStaff.staff_id + '_' + prefix + '_' + Date.now() + '_' + cleanName;
+  const { error } = await db.storage.from('interpreter-files').upload(path, file, { upsert: true });
+  if (error) { alert('File upload warning: ' + error.message); return ''; }
+  const { data } = db.storage.from('interpreter-files').getPublicUrl(path);
+  return data?.publicUrl || '';
+}
+function fmtDutyItem(item) {
+  if (typeof item === 'string') return item + ' <span class="badge b-ontime" style="font-size:0.68rem;">Completed</span>';
+  const timeRange = (item.start || item.end) ? ' [' + (item.start || '--') + ' - ' + (item.end || '--') + ']' : '';
+  const cls = item.status === 'Completed' ? 'b-ontime' : 'b-leave';
+  const linkHtml = item.fileUrl ? ' <a href="' + item.fileUrl + '" target="_blank" style="color:var(--royal);font-weight:700;text-decoration:underline;font-size:0.75rem;margin-left:4px;">[' + (item.fileLabel || 'Attachment') + ']</a>' : '';
+  return item.task + '<span style="color:var(--muted);font-family:monospace;font-size:0.74rem;">' + timeRange + '</span> <span class="badge ' + cls + '" style="font-size:0.68rem;">' + item.status + '</span>' + linkHtml;
+}
+function countCompleted(arr) { return (arr || []).filter(x => typeof x === 'string' || x.status === 'Completed').length; }
+function showMainTab(t) { document.getElementById('tab-kiosk').classList.toggle('hidden', t !== 'kiosk'); document.getElementById('tab-admin').classList.toggle('hidden', t !== 'admin'); document.getElementById('btn-kiosk').classList.toggle('active', t === 'kiosk'); document.getElementById('btn-admin').classList.toggle('active', t === 'admin'); }
+function showSubTab(s) { ['daily','reports','review','directory','audit'].forEach(x => { document.getElementById('view-' + x).classList.toggle('hidden', x !== s); document.getElementById('sub-' + x).classList.toggle('active', x === s); }); if (s === 'reports') runPeriodReport(); if (s === 'review') runThreeMonthReview(); if (s === 'directory') renderDirectory(); if (s === 'audit') loadAuditLogs(); }
+function toggleStaffPanel(p) { document.getElementById('panel-dut').classList.toggle('hidden'); }
+async function signInStaff() {
+  const rawName = document.getElementById('staff-select').value.trim().toLowerCase(), pin = document.getElementById('staff-pin-input').value.trim(), lMsg = document.getElementById('login-msg');
+  const stf = allStaff.find(s => (s.staff_id + ' - ' + s.full_name + ' (' + s.role + ')').toLowerCase() === rawName || s.full_name.toLowerCase() === rawName || s.staff_id.toLowerCase() === rawName);
+  if (!stf) { lMsg.textContent = 'Please select or type your valid name.'; lMsg.className = 'msg msg-err'; return; }
+  if (pin !== stf.pin) { await recordAudit(stf, 'FAILED_PIN', 'Entered wrong 4-digit PIN', true); lMsg.textContent = 'Incorrect 4-digit code. Please try again.'; lMsg.className = 'msg msg-err'; return; }
+  lMsg.classList.add('hidden'); currentStaff = stf; await recordAudit(stf, 'SIGN_IN', 'Signed into Staff Portal');
+  document.getElementById('welcome-staff-title').textContent = 'Welcome, ' + stf.full_name;
+  document.getElementById('welcome-staff-sub').textContent = stf.role + ' ò ' + stf.unit + ' (' + stf.staff_id + ')';
+  document.getElementById('staff-login-gate').classList.add('hidden'); document.getElementById('staff-workspace').classList.remove('hidden');
+  renderCurrentStaffChecklist();
+}
+function signOutStaff() { currentStaff = null; document.getElementById('staff-pin-input').value = ''; document.getElementById('msg').classList.add('hidden'); document.getElementById('duty-msg').classList.add('hidden'); document.getElementById('panel-dut').classList.add('hidden'); document.getElementById('staff-workspace').classList.add('hidden'); document.getElementById('staff-login-gate').classList.remove('hidden'); }
+function unlock() {
+  const pin = document.getElementById('pin-in').value.trim();
+  if (pin === HOD_PIN) { adminRole = 'DCR'; document.getElementById('role-banner').textContent = 'Access: Deputy Chief Registrar ù Full Division Oversight (Read-Only)'; }
+  else if (pin === SENIOR_REGISTRAR_PIN) { adminRole = 'SENIOR'; document.getElementById('role-banner').textContent = 'Access: Senior Registrar (Mikaere Neneia) ù Full Division Oversight'; }
+  else if (pin === REGISTRAR_PIN) { adminRole = 'REGISTRAR'; document.getElementById('role-banner').textContent = 'Access: Registrar (Mark Andrew) ù Case Management Unit Supervision'; }
+  else return alert('Incorrect PIN for Deputy Chief Registrar, Senior Registrar, or Registrar');
+  document.getElementById('pin-box').classList.add('hidden'); document.getElementById('admin-box').classList.remove('hidden');
+  document.getElementById('sub-directory').classList.toggle('hidden', adminRole === 'DCR');
+  applyScopeAndRender();
+}
+function lockAdmin() { adminRole = null; document.getElementById('pin-in').value = ''; document.getElementById('pin-box').classList.remove('hidden'); document.getElementById('admin-box').classList.add('hidden'); }
+function getStatus(d) { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d); const h = +p.find(x => x.type === 'hour').value, m = +p.find(x => x.type === 'minute').value; return (h < 9 || (h === 9 && m <= 5)) ? 'On Time' : 'Late'; }
+function badgeHtml(st) { if (!st) return '<span class="badge b-pending">Pending</span>'; if (st === 'On Time') return '<span class="badge b-ontime">On Time</span>'; if (st === 'Late') return '<span class="badge b-late">Late</span>'; return '<span class="badge b-leave">' + st + '</span>'; }
 async function collectInterpreterEntries(uploadFiles = false) {
   const box = document.getElementById('interp-kpi-box');
   if (!box || box.classList.contains('hidden')) return [];
@@ -376,6 +387,8 @@ function exportAuditCSV() { const d = document.getElementById('audit-date-pick')
 document.getElementById('staff-pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') signInStaff(); });
 document.getElementById('pin-in').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
 loadAll();
+
+
 
 
 
